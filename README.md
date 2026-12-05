@@ -103,6 +103,7 @@ npm run db:console:local     # console SQL locale
 ## Fonctionnalités métier (inchangées)
 
 - **Factures** : proforma → acompte → finale, lignes en JSON, montant en lettres, export PDF et impression
+- **Facturation automatique** : chaque paiement encaissé sur un dossier véhicule produit sa facture, présentée immédiatement comme le bon de commande. Dossier encore dû → facture d'acompte (`AC-AAAA-NNN`) ; dossier soldé → facture finale (`FF-AAAA-NNN`, une seule par dossier). Les paiements encaissés avant cette fonctionnalité reçoivent leur facture manquante à la première ouverture du dossier, datée du jour du versement, sans jamais créer de doublon.
 - **Clients** : répertoire, historique des documents, encaissements
 - **Commandes / Livraisons** : bons de commande et de livraison
 - **Automobile** : dossiers d'importation (67 marques, 41 modèles Toyota…, cascade marque → modèle), cotations, bons de commande véhicule
