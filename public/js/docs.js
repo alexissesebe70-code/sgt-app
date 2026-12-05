@@ -618,25 +618,71 @@
     return `<div class="doc-paper"${style ? ` style="${style}"` : ''}>${filigrane()}${html}</div>`;
   }
 
-  function htmlToPdf(html, filename) {
+  /* ---------------- Bibliothèque PDF -------------
+     html2pdf n'était chargé que sur certaines pages : depuis Clients,
+     Comptabilité ou Paramètres, les boutons PDF et partage ne faisaient
+     donc strictement rien. On la charge maintenant à la demande. */
+  let promesseLibPdf = null;
+  function chargerLibPdf() {
+    if (window.html2pdf) return Promise.resolve(window.html2pdf);
+    if (promesseLibPdf) return promesseLibPdf;
+    promesseLibPdf = new Promise((resolve, reject) => {
+      const s = document.createElement('script');
+      s.src = 'https://cdn.jsdelivr.net/npm/html2pdf.js@0.10.1/dist/html2pdf.bundle.min.js';
+      s.async = true;
+      s.onload = () => (window.html2pdf ? resolve(window.html2pdf) : reject(new Error('Module PDF indisponible')));
+      s.onerror = () => { promesseLibPdf = null; reject(new Error('Module PDF indisponible')); };
+      document.head.appendChild(s);
+    });
+    return promesseLibPdf;
+  }
+
+  /* Copie hors écran du document, à sa largeur réelle (794 px = 210 mm).
+     Elle doit rester rendue (pas de display:none) pour html2canvas. */
+  function preparerPapier(html) {
     const holder = document.createElement('div');
+    holder.setAttribute('aria-hidden', 'true');
     holder.style.cssText = 'position:fixed;left:-10000px;top:0;width:794px;background:#fff;z-index:-1';
     holder.innerHTML = papier(html, 'box-shadow:none');
     document.body.appendChild(holder);
-    const paper = holder.querySelector('.doc-paper');
-    const lib = window.html2pdf;
-    if (!lib) {
-      holder.remove();
-      return Promise.reject(new Error('Module PDF indisponible'));
-    }
-    return lib().set({
+    return { holder, paper: holder.querySelector('.doc-paper') };
+  }
+
+  /* Blocs qui ne doivent jamais être coupés par un saut de page.
+     Sans eux, le total, les mentions et les signatures se retrouvaient
+     tranchés en deux au milieu d'une ligne. */
+  const BLOCS_INSEPARABLES = [
+    '.doc-parties', '.doc-totals-zone', '.doc-notes', '.doc-signs',
+    '.doc-table thead', '.doc-table tr'
+  ];
+
+  /* Réglages communs de conversion.
+     • `windowWidth` est volontairement absent : l'imposer à 794 px réduisait
+       la zone de capture de html2canvas et rognait tout le bord droit du
+       document (bandeau d'en-tête coupé à 62 % de la page).
+     • scrollX / scrollY à 0 : le document est déjà hors écran.
+     • margins 0 + format A4 : une page = 210 × 297 mm, sans débord. */
+  function optionsPdf(filename) {
+    const o = {
       margin: 0,
-      filename,
       image: { type: 'jpeg', quality: 0.96 },
-      html2canvas: { scale: 2, useCORS: true, backgroundColor: '#ffffff', logging: false, windowWidth: 794 },
+      html2canvas: { scale: 2, useCORS: true, backgroundColor: '#ffffff', logging: false, scrollX: 0, scrollY: 0 },
       jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
-      pagebreak: { mode: ['css', 'legacy'] }
-    }).from(paper).save().then(() => true).finally(() => setTimeout(() => holder.remove(), 400));
+      pagebreak: { mode: ['css', 'legacy'], avoid: BLOCS_INSEPARABLES }
+    };
+    if (filename) o.filename = filename;
+    return o;
+  }
+
+  async function htmlToPdf(html, filename) {
+    const lib = await chargerLibPdf();
+    const { holder, paper } = preparerPapier(html);
+    try {
+      await lib().set(optionsPdf(filename)).from(paper).save();
+      return true;
+    } finally {
+      setTimeout(() => holder.remove(), 400);
+    }
   }
 
   function printDoc(html, titre) {
@@ -658,33 +704,16 @@
      l'appareil, soit joint à WhatsApp ou à un e-mail. Le HTML est rendu
      hors écran puis converti en Blob : aucun téléchargement n'est déclenché
      à ce stade, ce qui permet de le joindre avant de partager. */
-  function htmlToPdfBlob(html) {
-    const holder = document.createElement('div');
-    holder.style.cssText = 'position:fixed;left:-10000px;top:0;width:794px;background:#fff;z-index:-1';
-    holder.innerHTML = papier(html, 'box-shadow:none');
-    document.body.appendChild(holder);
-    const paper = holder.querySelector('.doc-paper');
-    const lib = window.html2pdf;
-    if (!lib) {
-      holder.remove();
-      return Promise.reject(new Error('Module PDF indisponible'));
+  async function htmlToPdfBlob(html) {
+    const lib = await chargerLibPdf();
+    const { holder, paper } = preparerPapier(html);
+    try {
+      const worker = lib().set(optionsPdf()).from(paper);
+      /* outputPdf('blob') est l'API de html2pdf.js ; toBlob() sert de repli */
+      return await (typeof worker.outputPdf === 'function' ? worker.outputPdf('blob') : worker.toBlob());
+    } finally {
+      setTimeout(() => holder.remove(), 400);
     }
-    const worker = lib().set({
-      margin: 0,
-      image: { type: 'jpeg', quality: 0.96 },
-      html2canvas: { scale: 2, useCORS: true, backgroundColor: '#ffffff', logging: false, windowWidth: 794 },
-      jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
-      pagebreak: { mode: ['css', 'legacy'] }
-    }).from(paper);
-
-    /* outputPdf('blob') est l'API de html2pdf.js ; toBlob() sert de repli */
-    const promesse = typeof worker.outputPdf === 'function'
-      ? worker.outputPdf('blob')
-      : worker.toBlob();
-
-    return Promise.resolve(promesse)
-      .then(b => { setTimeout(() => holder.remove(), 300); return b; })
-      .catch(err => { holder.remove(); throw err; });
   }
 
   /* Enregistre un Blob sur l'appareil (téléchargement local) */
@@ -723,19 +752,22 @@
       '&body=' + encodeURIComponent(corps);
   }
 
-  /* Secours affiché quand le navigateur bloque l'ouverture automatique.
-     L'utilisateur clique lui-même un lien : c'est toujours autorisé.
-     Panneau indépendant, pour ne pas effacer l'aperçu du document ouvert. */
+  /* Panneau d'envoi.
+     Sur ordinateur, aucun navigateur ne permet de joindre un fichier à
+     wa.me ou à un lien mailto: la pièce jointe doit être ajoutée depuis
+     l'application de messagerie. Ce panneau dit donc clairement où est le
+     PDF et comment l'attacher — au lieu d'un bouton qui semblait mort. */
   function secoursPartage(opts) {
     opts = opts || {};
     const ancien = document.getElementById('secoursPartage');
     if (ancien) ancien.remove();
 
+    const nom = opts.nom || 'document.pdf';
     const urlPdf = opts.file ? URL.createObjectURL(opts.file) : '';
     const liens = [];
     if (opts.lienWhatsApp) liens.push(`<a class="btn btn-gold" href="${U.esc(opts.lienWhatsApp)}" target="_blank" rel="noopener"><i class="fa-brands fa-whatsapp"></i> Ouvrir WhatsApp</a>`);
     if (opts.lienEmail) liens.push(`<a class="btn" href="${U.esc(opts.lienEmail)}"><i class="fa-regular fa-envelope"></i> Ouvrir l’e-mail</a>`);
-    if (urlPdf) liens.push(`<a class="btn" href="${urlPdf}" download="${U.esc(opts.nom || 'document.pdf')}"><i class="fa-solid fa-download"></i> Enregistrer le PDF</a>`);
+    if (urlPdf) liens.push(`<a class="btn" href="${urlPdf}" download="${U.esc(nom)}"><i class="fa-solid fa-download"></i> Enregistrer le PDF</a>`);
 
     const el = document.createElement('div');
     el.id = 'secoursPartage';
@@ -745,12 +777,14 @@
     el.innerHTML = `
       <div class="secours-card">
         <div class="secours-head">
-          <strong><i class="fa-solid fa-arrow-up-right-from-square"></i> Envoyer le document</strong>
+          <strong><i class="fa-solid fa-paperclip"></i> Envoyer le document</strong>
           <button type="button" data-fermer aria-label="Fermer"><i class="fa-solid fa-xmark"></i></button>
         </div>
-        <p class="small">Le navigateur n’a pas autorisé l’ouverture automatique. Cliquez sur l’action souhaitée.</p>
+        ${opts.file
+          ? `<p class="small">Le PDF <strong>${U.esc(nom)}</strong> est enregistré dans les téléchargements de cet appareil. Ouvrez la conversation, puis joignez-le avec le trombone&nbsp;📎.</p>`
+          : `<p class="small">Choisissez le canal d’envoi.</p>`}
         <div class="secours-links">${liens.join('')}</div>
-        ${opts.file ? `<p class="hint">Le PDF <strong>${U.esc(opts.nom || '')}</strong> est prêt : joignez-le après ouverture de la conversation.</p>` : ''}
+        ${urlPdf ? `<p class="hint">Le bouton <strong>Enregistrer le PDF</strong> en garde une copie si le téléchargement automatique a été bloqué.</p>` : ''}
       </div>`;
     document.body.appendChild(el);
 
@@ -833,16 +867,22 @@
       const lien = canal === 'whatsapp' ? lienWhatsApp : canal === 'email' ? lienEmail : null;
       let fenetre = (lien && !natif) ? window.open('', '_blank') : null;
 
+      UI.toast('Préparation du PDF…', 'info', 1800);
+
       /* ---- 2. Fabrication du PDF ---- */
       let file = null;
       try { file = await PDF.fichier(opts.html, nom); }
       catch (e) { console.warn('PDF non généré', e); }
 
-      /* ---- 3. Partage natif (téléphone) : le PDF est joint ---- */
+      /* ---- 3. Téléphone : le PDF est réellement joint ----
+         Web Share niveau 2 transmet le fichier au sélecteur d'applications :
+         l'utilisateur choisit WhatsApp (ou Gmail) et la pièce jointe est déjà
+         là, il n'a plus qu'à appuyer sur Envoyer. */
       if (file && natif) {
+        if (fenetre) { try { fenetre.close(); } catch (e) { } fenetre = null; }
         try {
           await navigator.share({ files: [file], title: titre, text: opts.texte || '' });
-          UI.toast('PDF partagé');
+          UI.toast('PDF envoyé');
           return true;
         } catch (e) {
           /* Partage annulé par l'utilisateur : rien de plus à faire */
@@ -851,25 +891,26 @@
         }
       }
 
-      /* ---- 4. Le PDF est enregistré sur l'appareil ---- */
+      /* ---- 4. Ordinateur : le PDF est enregistré sur l'appareil ----
+         Aucun navigateur de bureau ne peut joindre un fichier à wa.me ou à
+         un lien mailto:. On enregistre donc le PDF et on ouvre la
+         conversation ; le panneau explique ensuite où trouver le fichier. */
       if (file) enregistrerBlob(file, nom);
 
       /* ---- 5. Ouverture du canal dans la fenêtre réservée ---- */
       if (lien && fenetre) {
         try {
           fenetre.location.href = lien;
-          UI.toast(file ? 'PDF enregistré — joignez-le à la conversation' : 'Conversation ouverte', 'info', 6500);
-          return true;
+          fenetre = null;
         } catch (e) { fenetre = null; }
+      } else if (lien) {
+        try { window.open(lien, '_blank', 'noopener'); } catch (e) { }
       }
 
-      /* ---- 6. Fenêtre bloquée ou partage natif refusé : liens à cliquer ---- */
-      if (lien || !natif) {
-        secoursPartage({ file, nom, lienWhatsApp, lienEmail });
-        return true;
-      }
+      /* ---- 6. Panneau d'envoi : dit où est le PDF et comment le joindre ---- */
+      secoursPartage({ file, nom, lienWhatsApp, lienEmail });
 
-      if (file) UI.toast(titre + ' enregistré en PDF', 'ok');
+      if (file) UI.toast('PDF enregistré — joignez-le à la conversation', 'ok', 6500);
       return true;
     },
 

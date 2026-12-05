@@ -390,6 +390,14 @@ table.doc-table tbody td.r{text-align:right;font-variant-numeric:tabular-nums;wh
 .doc-sign{flex:1;border-top:1px solid #dbe3ed;padding-top:6px;font-size:9.6px;color:#7a8aa0}
 .doc-sign strong{display:block;color:#40536b;font-size:10px;margin-bottom:26px}
 .doc-foot{border-top:1px solid #eef2f7;margin:20px 26px 0;padding-top:7px;font-size:8.6px;color:#8b9ab0;text-align:center;line-height:1.5}
+/* Blocs insécables à l'export PDF et à l'impression : un total ou une
+   signature ne doit jamais être tranché par un saut de page. */
+td,th,tr,thead,tbody{break-inside:avoid;page-break-inside:avoid}
+.doc-parties,.doc-totals-zone,.doc-notes,.doc-signs,.doc-foot,.doc-band{
+  break-inside:avoid;page-break-inside:avoid;
+}
+.doc-table-wrap{break-inside:auto}
+@page{size:A4;margin:0}
 
 /* ---------- Téléphone avec indicatif ---------- */
 .phone-field{display:flex;gap:0;align-items:stretch}
@@ -642,9 +650,13 @@ button.mini-item:last-child{border-bottom:0}
 /* =========================================================
    Écran de connexion & identité de session
    ========================================================= */
+/* Voile de connexion : la classe est posée par js/auth.js.
+   ATTENTION — ne pas utiliser le sélecteur parent ici : le parseur CSS
+   embarqué dans html2pdf.js (0.10.1) plante dessus et casse TOUS les
+   exports PDF. Une classe dédiée sur <body> fait le même travail. */
 html.auth-locked{overflow:hidden}
-body:has(.auth-screen) .sidebar,
-body:has(.auth-screen) .main{visibility:hidden}
+body.auth-screen-open .sidebar,
+body.auth-screen-open .main{visibility:hidden}
 
 .auth-screen{
   position:fixed;inset:0;z-index:500;display:grid;place-items:center;padding:22px;

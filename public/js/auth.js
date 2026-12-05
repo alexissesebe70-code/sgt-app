@@ -156,6 +156,9 @@
 
     document.body.appendChild(el);
     document.documentElement.classList.add('auth-locked');
+    /* Masque l'interface derrière l'écran de connexion.
+       Une classe dédiée (et non :has()) : html2pdf.js plante sur :has(). */
+    document.body.classList.add('auth-screen-open');
     requestAnimationFrame(function () { el.classList.add('show'); });
 
     var form = el.querySelector('#authForm');
@@ -218,6 +221,7 @@
         .then(function () {
           el.classList.remove('show');
           document.documentElement.classList.remove('auth-locked');
+          document.body.classList.remove('auth-screen-open');
           setTimeout(function () { el.remove(); }, 320);
           try {
             var cible = sessionStorage.getItem('sgt.retour');
