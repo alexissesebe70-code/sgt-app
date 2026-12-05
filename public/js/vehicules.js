@@ -82,7 +82,7 @@
     const engagees = actives.filter(v => !BIZ.estCotation(v));
     const cotationEnCours = statutCot(state.vehicules);
     const totalDossiers = engagees.reduce((s, v) => s + BIZ.vehiculeTotal(v), 0);
-    const totalEncaisse = engagees.reduce((s, v) => s + BIZ.vehiclePaid(state.paiements, v.id), 0);
+    const totalEncaisse = engagees.reduce((s, v) => s + BIZ.encaisseVehicule(state.factures, state.paiements, v), 0);
     const enTransit = state.vehicules.filter(v => v.statut === 'En transit').length;
 
     p.innerHTML = `
@@ -118,7 +118,7 @@
           <thead><tr><th>Dossier</th><th>Client</th><th>Véhicule</th><th>Origine</th>
             <th class="num">Total</th><th class="num">Avancé</th><th class="num">Restant</th><th>Avancement</th><th style="text-align:right">Actions</th></tr></thead>
           <tbody>${rows.map(v => {
-            const total = BIZ.vehiculeTotal(v), paye = BIZ.vehiclePaid(state.paiements, v.id);
+            const total = BIZ.vehiculeTotal(v), paye = BIZ.encaisseVehicule(state.factures, state.paiements, v);
             const reste = Math.max(0, total - paye);
             const pc = U.pct(paye, total);
             return `<tr data-id="${U.esc(v.id)}">
@@ -178,7 +178,7 @@
      `force` permet de revoir la cotation même après acceptation. */
   function pdfBon(v, paiements, force) {
     const cot = force ? force === 'cotation' : BIZ.estCotation(v);
-    const paye = paiements != null ? paiements : BIZ.vehiclePaid(state.paiements, v.id);
+    const paye = paiements != null ? paiements : BIZ.encaisseVehicule(state.factures, state.paiements, v);
     const html = cot ? DOC.cotation(v, paye) : DOC.vehicule(v, paye);
     const numero = cot ? (v.numero || '—') : (v.numero_commande || v.numero || '—');
     const veh = [v.marque, v.modele, v.annee].filter(Boolean).join(' ');
@@ -279,7 +279,7 @@
   function livrerVehicule(v, reste) {
     const dev = v.devise || Settings.current.devise;
     const total = BIZ.vehiculeTotal(v);
-    const paye = BIZ.vehiclePaid(state.paiements, v.id);
+    const paye = BIZ.encaisseVehicule(state.factures, state.paiements, v);
     const vehiculeTxt = [v.marque, v.modele, v.annee].filter(Boolean).join(' ') || 'Véhicule';
     const designation = vehiculeTxt
       + (v.chassis ? ' — châssis ' + v.chassis : '')
@@ -429,7 +429,7 @@
 
     rattrapageEnCours.add(cle);
     try {
-      const paye = BIZ.vehiclePaid(state.paiements, v.id);
+      const paye = BIZ.encaisseVehicule(state.factures, state.paiements, v);
       if (!(paye > 0.01)) { rattrapageFaits.add(cle); return false; }
 
       const mm = String(v.client_nom || '').trim().toLowerCase();
@@ -468,7 +468,7 @@
     const dev = v.devise || Settings.current.devise;
     const estCotation = BIZ.estCotation(v);
     const total = BIZ.vehiculeTotal(v);
-    const paye = BIZ.vehiclePaid(state.paiements, v.id);
+    const paye = BIZ.encaisseVehicule(state.factures, state.paiements, v);
     const reste = Math.max(0, total - paye);
     const pc = U.pct(paye, total);
     const paysV = state.paiements.filter(p => String(p.vehicule_id) === String(v.id))

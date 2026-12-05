@@ -39,11 +39,18 @@
     const byName = (x) => String(x.client_nom || '').toLowerCase().trim() === String(c.nom || '').toLowerCase().trim()
       || String(x.client_id || '') === String(c.id);
     const facs = state.factures.filter(f => byName(f) && f.statut !== 'annulee');
+    /* Deux montants distincts, à ne pas confondre :
+         · `facture`  = ce qui reste dû sur les factures (net de leur « déjà
+           versé ») ; le reste se calcule sur cette base, avec les paiements
+           enregistrés comme déduction ;
+         · `encaisse` = l'argent réellement reçu, en tenant compte aussi des
+           versements saisis directement sur une facture. */
     const facture = facs.reduce((s, f) => s + BIZ.compute(f).net, 0);
-    const encaisse = facs.reduce((s, f) => s + BIZ.paidFor(state.paiements, f.id), 0);
+    const paiementsFacs = facs.reduce((s, f) => s + BIZ.paidFor(state.paiements, f.id), 0);
+    const encaisse = facs.reduce((s, f) => s + BIZ.encaisseFacture(f, state.paiements), 0);
     const veh = state.vehicules.filter(v => byName(v));
-    const resteVeh = veh.reduce((s, v) => s + Math.max(0, BIZ.vehiculeTotal(v) - BIZ.vehiclePaid(state.paiements, v.id)), 0);
-    return { nbFac: facs.length, facture, encaisse, reste: Math.max(0, facture - encaisse) + resteVeh, nbVeh: veh.length };
+    const resteVeh = veh.reduce((s, v) => s + Math.max(0, BIZ.vehiculeTotal(v) - BIZ.encaisseVehicule(state.factures, state.paiements, v)), 0);
+    return { nbFac: facs.length, facture, encaisse, reste: Math.max(0, facture - paiementsFacs) + resteVeh, nbVeh: veh.length };
   }
 
   function render() {
@@ -236,7 +243,7 @@
 
         ${vehs.length ? `<div class="section-label" style="margin-top:14px">Véhicules</div>
           <div class="mini-list">${vehs.map(v => {
-            const total = BIZ.vehiculeTotal(v), paye = BIZ.vehiclePaid(state.paiements, v.id);
+            const total = BIZ.vehiculeTotal(v), paye = BIZ.encaisseVehicule(state.factures, state.paiements, v);
             return `<div class="mini-item"><div class="mini-ic"><i class="fa-solid fa-car"></i></div>
               <div class="mini-main"><div class="mini-title">${U.esc([v.marque, v.modele, v.annee].filter(Boolean).join(' '))}</div>
               <div class="mini-sub">${U.esc(v.numero)} · ${U.esc(v.statut || '')}</div></div>

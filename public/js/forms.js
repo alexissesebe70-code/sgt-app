@@ -269,6 +269,9 @@
     const factures = ctx.factures || await DB.all('factures');
     const paiements = ctx.paiements || await DB.all('paiements');
     const situation = BIZ.situation(factures, paiements, f);
+    /* Sur une facture, le net à payer est déjà diminué du « déjà versé » :
+       l'encaissé affiché ici ne doit donc compter que les paiements reçus,
+       sinon le reste à payer serait diminué deux fois. */
     const paye = BIZ.paidFor(paiements, f.id);
     const c = BIZ.compute(f);
     const html = DOC.facture(f, { situation });
@@ -317,7 +320,7 @@
     if (total <= 0) return null;
 
     const [factures, paiements] = await Promise.all([DB.all('factures'), DB.all('paiements')]);
-    const paye = BIZ.vehiclePaid(paiements, v.id);
+    const paye = BIZ.encaisseVehicule(factures, paiements, v);
     /* Factures déjà rattachées à CE dossier. Les factures anciennes, créées
        avant l'existence de vehicule_id, sont reconnues par le nom du client —
        exactement comme la liste affichée dans le dossier. Sans ce repli, un

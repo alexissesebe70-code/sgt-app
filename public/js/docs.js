@@ -36,6 +36,55 @@
       return (paiements || []).filter(p => String(p.vehicule_id) === String(vehiculeId))
         .reduce((s, p) => s + U.n(p.montant), 0);
     },
+    /* Factures rattachées à un dossier véhicule.
+       Le lien se fait par vehicule_id ; les factures anciennes, créées avant
+       l'existence de ce champ, sont reconnues par le nom du client — comme
+       dans la liste du dossier. */
+    facturesVehicule(factures, v) {
+      if (!v) return [];
+      const id = String(v.id || '');
+      const nom = String(v.client_nom || '').trim().toLowerCase();
+      return (factures || []).filter(f => {
+        if (f.vehicule_id) return String(f.vehicule_id) === id;
+        return !!nom && String(f.client_nom || '').trim().toLowerCase() === nom;
+      });
+    },
+    /* Montant encaissé sur un ensemble de factures. */
+    encaisseFactures(docs, paiements) {
+      return (docs || []).reduce((s, x) => s + BIZ.encaisseFacture(x, paiements), 0);
+    },
+    /* Montant encaissé sur une seule facture.
+       L'argent reçu est porté par deux écritures :
+         · le « déjà versé » de la facture (`deja_paye`) ;
+         · les paiements enregistrés sur cette facture (`facture_id`).
+       Elles s'additionnent : un acompte déjà versé, puis le règlement du net
+       à payer, sont bien deux versements successifs.
+       Exception sur une facture FINALE : son `deja_paye` ne représente aucun
+       versement, il ne fait que déduire les acomptes déjà réglés. Leur argent
+       est déjà porté par les factures d'acompte ; l'ajouter ici le compterait
+       deux fois.
+       Le montant retenu ne dépasse jamais le total de la facture. */
+    encaisseFacture(f, paiements) {
+      if (!f) return 0;
+      const c = BIZ.compute(f);
+      const paye = BIZ.paidFor(paiements, f.id);
+      const recu = f.type === 'finale' ? paye : U.n(f.deja_paye) + paye;
+      return Math.min(c.total, recu);
+    },
+    /* Montant réellement encaissé sur un dossier véhicule : ce que portent
+       ses factures, plus les paiements rattachés au dossier lui-même et non
+       déjà comptés par une de ses factures. */
+    encaisseVehicule(factures, paiements, v) {
+      if (!v) return 0;
+      const docs = BIZ.facturesVehicule(factures, v);
+      const idsDocs = new Set(docs.map(d => String(d.id)));
+      const viaFactures = BIZ.encaisseFactures(docs, paiements);
+      const viaDossier = (paiements || [])
+        .filter(p => String(p.vehicule_id || '') === String(v.id)
+          && !idsDocs.has(String(p.facture_id || '')))
+        .reduce((s, p) => s + U.n(p.montant), 0);
+      return viaFactures + viaDossier;
+    },
     /* Frais de douane seuls (la TVA n'y est plus incluse).
        Compatibilité : les anciens dossiers stockaient « douane + TVA » dans douane_tva. */
     vehiculeDouane(v) {
@@ -89,7 +138,9 @@
     situation(factures, paiements, f) {
       const projet = BIZ.projetTotal(factures, f);
       const d = BIZ.dossier(factures, f);
-      const encaisse = d.all.reduce((s, x) => s + BIZ.paidFor(paiements, x.id), 0);
+      /* Les « déjà versés » portés par une facture comptent comme de l'argent
+         reçu, au même titre que les paiements enregistrés. */
+      const encaisse = BIZ.encaisseFactures(d.all, paiements);
       const facture = BIZ.dejaFacture(factures, f);
       return { projet, encaisse, facture, reste: Math.max(0, projet - encaisse), resteAffacturer: Math.max(0, projet - facture) };
     },

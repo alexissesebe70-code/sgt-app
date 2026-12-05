@@ -67,7 +67,7 @@
     let attenduVeh = 0, encaisseVeh = 0;
     d.vehicules.filter(v => v.statut !== 'Annulé' && !BIZ.estCotation(v)).forEach(v => {
       const total = BIZ.vehiculeTotal(v);
-      const paye = BIZ.vehiclePaid(d.paiements, v.id);
+      const paye = BIZ.encaisseVehicule(d.factures, d.paiements, v);
       attenduVeh += total; encaisseVeh += paye;
     });
 
@@ -217,7 +217,7 @@
               <tbody>
                 ${vehEnCours.map(v => {
                   const total = BIZ.vehiculeTotal(v);
-                  const paye = BIZ.vehiclePaid(d.paiements, v.id);
+                  const paye = BIZ.encaisseVehicule(d.factures, d.paiements, v);
                   return `<tr class="rowlink" onclick="location.href='vehicules.html?id=${encodeURIComponent(v.id)}'">
                     <td><span class="docno">${U.esc(v.numero)}</span><div class="cell-sub">${U.date(v.date)}</div></td>
                     <td class="cell-title">${U.esc(v.client_nom || '—')}</td>
