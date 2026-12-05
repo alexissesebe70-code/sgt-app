@@ -156,7 +156,39 @@ Le serveur local doit être lancé via PM2 (`ecosystem.config.cjs`) sur le port 
 
 ## Déploiement
 
-- **Plateforme** : Cloudflare Pages (Worker + D1)
-- **Statut** : ✅ Build et tests locaux validés — déploiement en attente de validation
-- **Aperçu local** : http://localhost:3000
-- **Dernière mise à jour** : 5 décembre 2026
+| Élément | Valeur |
+|---|---|
+| **URL publique** | https://sgt-app.pages.dev |
+| **Projet Pages** | `sgt-app` (branche `main`) |
+| **Base D1** | `sgt` — `1bc44a4e-a68c-40a0-a6d0-89f03aa2577b` |
+| **Compte Cloudflare** | Alexissesebe70@gmail.com's Account |
+| **Statut** | ✅ En ligne et vérifié |
+
+### Ce qui a été vérifié en production
+
+- `/` → 200, écran de connexion affiché
+- `/api/sante` → 200
+- `/api/tables/clients` sans jeton → **401** (correctement protégé)
+- Connexion Firebase `sgt@gmail.com` → `/api/session` → compte **admin** créé dans la base `sgt`
+- Écriture puis suppression d'un client de test via l'API → confirmées en base
+- Aucune clé privée servie par le site (`BEGIN PRIVATE KEY` absent des fichiers publics)
+- Domaine `sgt-app.pages.dev` ajouté aux **domaines autorisés Firebase**
+
+### Redéployer
+
+```bash
+npm run build
+npx wrangler pages deploy dist --project-name sgt-app --branch main
+npx wrangler d1 migrations apply sgt --remote     # si nouvelles migrations
+```
+
+### Domaine personnalisé (optionnel)
+
+```bash
+npx wrangler pages domain add sgt-votre-domaine.com --project-name sgt-app
+```
+
+Puis ajouter ce domaine dans Firebase → Authentication → Settings → Authorized domains,
+sinon la connexion échouera avec `auth/unauthorized-domain`.
+
+**Dernière mise à jour** : 5 décembre 2026

@@ -8,9 +8,9 @@
     "build": "vite build",
     "preview": "wrangler pages dev dist --ip 0.0.0.0 --port 3000",
     "dev:local": "npm run build && wrangler pages dev dist --local --ip 0.0.0.0 --port 3000",
-    "db:migrate:local": "wrangler d1 migrations apply sgt-app-db --local",
-    "db:migrate:prod": "wrangler d1 migrations apply sgt-app-db",
-    "db:console:local": "wrangler d1 execute sgt-app-db --local",
+    "db:migrate:local": "wrangler d1 migrations apply sgt --local",
+    "db:migrate:prod": "wrangler d1 migrations apply sgt",
+    "db:console:local": "wrangler d1 execute sgt --local",
     "clean-port": "fuser -k 3000/tcp 2>/dev/null || true",
     "typecheck": "tsc --noEmit"
   },
