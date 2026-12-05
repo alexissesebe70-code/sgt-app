@@ -178,6 +178,40 @@
     </div>`;
   }
 
+  /* ---------------- Signature et cachet officiels ----------------
+     Le trait de signature et le cachet rond sont des images détourées
+     (fond transparent) placées sur chaque document. Ils remplacent les
+     anciens cadres vides « La Direction ». */
+  const IMG_SIGNATURE = new URL('images/signature.png', document.baseURI).href;
+  const IMG_CACHET = new URL('images/cachet.png', document.baseURI).href;
+
+  /* Préchargement : html2canvas capture le document juste après sa
+     création. Sans ce cache, l'image pouvait manquer sur le premier PDF. */
+  function precharger() {
+    [IMG_SIGNATURE, IMG_CACHET].forEach(src => {
+      const i = new Image();
+      i.src = src;
+    });
+  }
+  precharger();
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', precharger);
+  }
+
+  /* Bloc « Pour SELEX » : trait de signature manuscrite recouvert du
+     cachet officiel, comme sur un document papier signé. */
+  function signataire(role) {
+    const s = Settings.current;
+    return `<div class="doc-sign doc-sign-officiel">
+      <strong>Pour ${U.esc(s.nom || 'SELEX GÉNÉRAL TRADING')}</strong>
+      <div class="doc-sign-marque">
+        <img class="doc-sign-trait" src="${IMG_SIGNATURE}" alt="" decoding="sync">
+        <img class="doc-cachet" src="${IMG_CACHET}" alt="Cachet officiel SELEX GÉNÉRAL TRADING" decoding="sync">
+      </div>
+      <span class="doc-sign-role">${U.esc(role || 'La Direction')}</span>
+    </div>`;
+  }
+
   function blocClient(client, meta) {
     return `
       <div class="doc-parties">
@@ -269,7 +303,7 @@
         </div>
         <div class="doc-signs">
           <div class="doc-sign"><strong>Le client (lu et approuvé)</strong>Date et signature</div>
-          <div class="doc-sign"><strong>Pour ${U.esc(Settings.current.nom || 'SELEX')}</strong>La Direction</div>
+          ${signataire('La Direction')}
         </div>
         ${piedDoc()}`;
     },
@@ -299,7 +333,7 @@
         </div>
         <div class="doc-signs">
           <div class="doc-sign"><strong>Le réceptionnaire</strong>${l.receptionnaire ? U.esc(l.receptionnaire) + ' — ' : ''}Nom, date et signature</div>
-          <div class="doc-sign"><strong>Le livreur</strong>Nom, date et signature</div>
+          ${signataire('Le livreur')}
         </div>
         ${piedDoc()}`;
     },
@@ -383,7 +417,7 @@
         </div>
         <div class="doc-signs">
           <div class="doc-sign"><strong>Le client</strong>${estCotation ? 'Bon pour accord — date et signature' : 'Lu et approuvé — date et signature'}</div>
-          <div class="doc-sign"><strong>Pour ${U.esc(Settings.current.nom || 'SELEX')}</strong>La Direction</div>
+          ${signataire('La Direction')}
         </div>
         ${piedDoc(estCotation ? 'cotation' : 'vehicule')}`;
     },
@@ -417,7 +451,7 @@
         </div>
         <div class="doc-signs">
           <div class="doc-sign"><strong>Le client</strong>Lu et approuvé — date et signature</div>
-          <div class="doc-sign"><strong>Pour ${U.esc(Settings.current.nom || 'SELEX')}</strong>La Direction</div>
+          ${signataire('La Direction')}
         </div>
         ${piedDoc('commande')}`;
     },
@@ -507,7 +541,7 @@
         </div>
         <div class="doc-signs">
           <div class="doc-sign"><strong>Le transitaire</strong>Nom, date et signature</div>
-          <div class="doc-sign"><strong>Pour ${U.esc(s.nom || 'SELEX')}</strong>La Direction</div>
+          ${signataire('La Direction')}
         </div>
         ${piedDoc('conteneur')}`;
     },
@@ -596,7 +630,7 @@
         </div>
         <div class="doc-signs">
           <div class="doc-sign"><strong>Le caissier</strong>Nom, date et signature</div>
-          <div class="doc-sign"><strong>Pour ${U.esc(s.nom || 'SELEX')}</strong>La Direction</div>
+          ${signataire('La Direction')}
         </div>
         ${piedDoc('journal')}`;
     }
@@ -645,7 +679,16 @@
     holder.style.cssText = 'position:fixed;left:-10000px;top:0;width:794px;background:#fff;z-index:-1';
     holder.innerHTML = papier(html, 'box-shadow:none');
     document.body.appendChild(holder);
-    return { holder, paper: holder.querySelector('.doc-paper') };
+    const paper = holder.querySelector('.doc-paper');
+
+    /* Document plus long qu'une page : la hauteur minimale d'une page A4
+       (1122 px) rejetait le pied de page seul sur une feuille presque vide.
+       On la neutralise. La classe est ajoutée ici, sur le nœud réellement
+       converti : html2pdf clone le document et perd les styles en ligne. */
+    if (paper && paper.scrollHeight > 1123) {
+      paper.classList.add('doc-flux');
+    }
+    return { holder, paper };
   }
 
   /* Blocs qui ne doivent jamais être coupés par un saut de page.
