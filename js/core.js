@@ -1,0 +1,731 @@
+/* =========================================================
+   SELEX GÉNÉRAL TRADING — noyau applicatif
+   Utilitaires, accès aux tables, shell de navigation, UI
+   ========================================================= */
+(function () {
+  'use strict';
+
+  /* ---------------- Configuration société (valeurs par défaut) ---------------- */
+  const SOCIETE_DEFAUT = {
+    id: 'societe',
+    cle: 'societe',
+    nom: 'SELEX GÉNÉRAL TRADING',
+    rccm: 'KNM/RCCM/ 23-A - 02183',
+    id_nat: '01-G4701-N33298G',
+    impot: 'A2400628K',
+    adresse1: '33 Bis, Av. Ubangi, Q/ Salongo — Lemba',
+    adresse2: 'Gombe / Rond-point Forescom, Av. de la Paix, Immeuble SEDEC, Shop 4 — Kinshasa',
+    ville_pays: 'Kinshasa — RDC',
+    telephone: '+243 836 698 982',
+    email1: 'SelexgeneralTrading@gamail.com',
+    email2: 'alexissesebe70@gmail.com',
+    devise: 'USD',
+    tva_taux: 0,
+    taux_cdf: 2800,
+    conditions: 'Paiement à la commande. Acompte de 50 % à la validation, solde à la livraison. Les marchandises voyagent aux risques du client après enlèvement.',
+    banque: 'Coordonnées bancaires communiquées sur demande.',
+    prefixe_facture: 'SGT'
+  };
+
+  /* Logo officiel — URL absolue pour survivre à l'export PDF et à l'impression */
+  const LOGO = new URL('images/logo-selex.png', document.baseURI).href;
+
+  const DEVISES = { USD: '$', CDF: 'FC', EUR: '€' };
+  const DEVISE_LABEL = { USD: 'Dollar américain', CDF: 'Franc congolais', EUR: 'Euro' };
+
+  /* ---------------- Banques & institutions de microfinance (RDC) ----------------
+     Liste de saisie rapide : elle ne limite rien, un nom libre reste toujours possible.
+     Le champ « code » correspond au code établissement utilisé dans les relevés. */
+  const BANQUES = [
+    { nom: 'EQUITY BCDC', code: 'BCDC', type: 'Banque' },
+    { nom: 'RAWBANK', code: 'RAW', type: 'Banque' },
+    { nom: 'TMB — Trust Merchant Bank', code: 'TMB', type: 'Banque' },
+    { nom: 'FBNBank RDC', code: 'FBN', type: 'Banque' },
+    { nom: 'Stanbic Bank Congo', code: 'STB', type: 'Banque' },
+    { nom: 'Standard Bank RDC', code: 'STD', type: 'Banque' },
+    { nom: 'Ecobank RDC', code: 'ECO', type: 'Banque' },
+    { nom: 'UBA RDC — United Bank for Africa', code: 'UBA', type: 'Banque' },
+    { nom: 'Access Bank RDC', code: 'ACC', type: 'Banque' },
+    { nom: 'Citibank RDC', code: 'CIT', type: 'Banque' },
+    { nom: 'SofiBanque', code: 'SOF', type: 'Banque' },
+    { nom: 'BIAC — Banque Internationale pour l’Afrique au Congo', code: 'BIA', type: 'Banque' },
+    { nom: 'Afriland First Bank RDC', code: 'AFR', type: 'Banque' },
+    { nom: 'Bank of Africa RDC — BOA', code: 'BOA', type: 'Banque' },
+    { nom: 'Illicocash Bank', code: 'ILC', type: 'Banque' },
+    { nom: 'Keystone Bank RDC', code: 'KEY', type: 'Banque' },
+    { nom: 'Vista Bank RDC', code: 'VIS', type: 'Banque' },
+    { nom: 'FirstBank RDC', code: 'FBK', type: 'Banque' },
+    { nom: 'Banque Commerciale du Congo (ancien)', code: 'BCC', type: 'Banque' },
+    { nom: 'Banque Centrale du Congo', code: 'BCC-CDC', type: 'Banque' },
+    { nom: 'Coopec / COOPEC', code: 'CPC', type: 'Microfinance' },
+    { nom: 'Hope Microfinance', code: 'HMF', type: 'Microfinance' },
+    { nom: 'Microfinance Tujenge', code: 'TUJ', type: 'Microfinance' },
+    { nom: 'Hearts & Hands Microfinance', code: 'HHM', type: 'Microfinance' },
+    { nom: 'Vision Fund RDC', code: 'VFR', type: 'Microfinance' },
+    { nom: 'Finca RDC', code: 'FIN', type: 'Microfinance' },
+    { nom: 'Microcred RDC', code: 'MCR', type: 'Microfinance' },
+    { nom: 'Micro Finance MBM', code: 'MBM', type: 'Microfinance' },
+    { nom: 'SIDI Microfinance', code: 'SID', type: 'Microfinance' },
+    { nom: 'Autre banque (préciser)', code: '', type: 'Banque' },
+    { nom: 'Autre microfinance (préciser)', code: '', type: 'Microfinance' }
+  ];
+
+  /* Modes de règlement du journal de caisse */
+  const MODES = ['Espèces', 'Banque', 'Mobile Money', 'Chèque', 'Autre'];
+
+  /* ---------------- Mode démonstration (données en mémoire, jamais enregistrées) ---------------- */
+  const DEMO = /[?&]demo=1/.test(location.search);
+
+  /* ---------------- Utilitaires ---------------- */
+  const U = {
+    esc(v) {
+      return String(v == null ? '' : v)
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    },
+    n(v) { const x = Number(v); return isFinite(x) ? x : 0; },
+    fmt(v, dec = 2) {
+      return new Intl.NumberFormat('fr-FR', { minimumFractionDigits: dec, maximumFractionDigits: dec })
+        .format(U.n(v));
+    },
+    money(v, devise) {
+      const d = devise || (window.SELEX && SELEX.settings && SELEX.settings.devise) || 'USD';
+      return U.fmt(v) + ' ' + (DEVISES[d] || '$');
+    },
+    money0(v, devise) { return U.fmt(v, 0) + ' ' + (DEVISES[devise || 'USD'] || '$'); },
+    today() { return new Date().toISOString().slice(0, 10); },
+    addDays(iso, days) {
+      const d = new Date(iso + 'T12:00:00'); d.setDate(d.getDate() + days);
+      return d.toISOString().slice(0, 10);
+    },
+    date(iso) {
+      if (!iso) return '—';
+      const d = new Date(String(iso).length <= 10 ? iso + 'T12:00:00' : iso);
+      if (isNaN(d)) return '—';
+      return d.toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric' });
+    },
+    dateLong(iso) {
+      if (!iso) return '—';
+      const d = new Date(String(iso).length <= 10 ? iso + 'T12:00:00' : iso);
+      if (isNaN(d)) return '—';
+      return d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
+    },
+    uid() {
+      if (window.crypto && window.crypto.randomUUID) return window.crypto.randomUUID();
+      return 'id-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10);
+    },
+    debounce(fn, ms = 260) { let t; return function (...a) { clearTimeout(t); t = setTimeout(() => fn.apply(this, a), ms); }; },
+    pct(a, b) { return b > 0 ? Math.max(0, Math.min(100, (a / b) * 100)) : 0; },
+    deviseSym(d) { return DEVISES[d] || '$'; },
+    deviseLabel(d) { return DEVISE_LABEL[d] || d; },
+    parseArray(v) {
+      if (Array.isArray(v)) return v;
+      if (!v) return [];
+      if (typeof v === 'string') { try { const p = JSON.parse(v); return Array.isArray(p) ? p : []; } catch (e) { return []; } }
+      return [];
+    },
+    download(filename, content, mime) {
+      const blob = new Blob([content], { type: mime || 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = filename; document.body.appendChild(a); a.click();
+      setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 1200);
+    }
+  };
+
+  /* ---------------- Montant en lettres (français) ---------------- */
+  const UNITS = ['zéro', 'un', 'deux', 'trois', 'quatre', 'cinq', 'six', 'sept', 'huit', 'neuf', 'dix',
+    'onze', 'douze', 'treize', 'quatorze', 'quinze', 'seize', 'dix-sept', 'dix-huit', 'dix-neuf'];
+  const TENS = ['', '', 'vingt', 'trente', 'quarante', 'cinquante', 'soixante', 'soixante', 'quatre-vingt', 'quatre-vingt'];
+
+  function centaines(n) { // 0..999
+    let out = '';
+    const c = Math.floor(n / 100), r = n % 100;
+    if (c > 0) out += (c === 1 ? 'cent' : UNITS[c] + ' cent') + (c > 1 && r === 0 ? 's' : '');
+    if (r > 0) {
+      if (out) out += ' ';
+      if (r < 20) out += UNITS[r];
+      else {
+        const t = Math.floor(r / 10), u = r % 10;
+        if (t === 7 || t === 9) {
+          const base = t === 7 ? 'soixante' : 'quatre-vingt';
+          const rest = r - (t === 7 ? 60 : 80);
+          if (rest === 0) out += base + (t === 9 ? 's' : '');
+          else if (rest === 1 && t === 7) out += 'soixante et onze';
+          else out += base + '-' + UNITS[rest];
+        } else {
+          out += TENS[t];
+          if (u === 1 && t !== 8) out += ' et un';
+          else if (u > 0) out += '-' + UNITS[u];
+          else if (t === 8) out += 's';
+        }
+      }
+    }
+    return out;
+  }
+
+  function enLettres(n) {
+    n = Math.floor(Math.abs(U.n(n)));
+    if (n === 0) return 'zéro';
+    const parts = [];
+    const millions = Math.floor(n / 1000000);
+    const milliers = Math.floor((n % 1000000) / 1000);
+    const reste = n % 1000;
+    if (millions > 0) parts.push(millions === 1 ? 'un million' : centaines(millions) + ' millions');
+    if (milliers > 0) parts.push(milliers === 1 ? 'mille' : centaines(milliers) + ' mille');
+    if (reste > 0) parts.push(centaines(reste));
+    return parts.join(' ');
+  }
+
+  function montantEnLettres(v, devise) {
+    const d = devise || 'USD';
+    const entier = Math.floor(U.n(v));
+    const cents = Math.round((U.n(v) - entier) * 100);
+    const unit = d === 'CDF' ? ['franc congolais', 'francs congolais']
+      : d === 'EUR' ? ['euro', 'euros'] : ['dollar américain', 'dollars américains'];
+    const sub = d === 'CDF' ? ['centime', 'centimes'] : ['cent', 'cents'];
+    let txt = enLettres(entier) + ' ' + (entier > 1 ? unit[1] : unit[0]);
+    if (cents > 0) txt += ' et ' + enLettres(cents) + ' ' + (cents > 1 ? sub[1] : sub[0]);
+    return txt.charAt(0).toUpperCase() + txt.slice(1);
+  }
+
+  /* ---------------- Mode démonstration : magasin mémoire ---------------- */
+  const mem = { data: {}, ready: false };
+
+  async function loadDemo() {
+    if (mem.ready) return;
+    mem.ready = true;
+    if (!window.buildDemoData) {
+      await new Promise(resolve => {
+        const s = document.createElement('script');
+        s.src = 'js/demo.js'; s.onload = resolve; s.onerror = resolve;
+        document.head.appendChild(s);
+      });
+    }
+    try {
+      mem.data = window.buildDemoData ? window.buildDemoData() : {};
+    } catch (e) {
+      console.warn('Données de démonstration indisponibles', e);
+      mem.data = {};
+    }
+  }
+
+  /* ---------------- Couche d'accès aux tables ---------------- */
+  const T = 8000; // garde-fou appels réseau
+
+  function withTimeout(promise) {
+    return Promise.race([promise, new Promise((_, rej) => setTimeout(() => rej(new Error('timeout réseau')), T))]);
+  }
+
+  const DB = {
+    async list(table, opts) {
+      opts = opts || {};
+      if (DEMO) {
+        await loadDemo();
+        let rows = (mem.data[table] || []).slice();
+        if (opts.search) {
+          const q = opts.search.toLowerCase();
+          rows = rows.filter(r => Object.values(r).some(v => String(v == null ? '' : v).toLowerCase().includes(q)));
+        }
+        if (opts.filter) rows = rows.filter(opts.filter);
+        return { data: rows, total: rows.length };
+      }
+      const out = [];
+      let page = 1, total = null;
+      const limit = 100;
+      while (page <= 20) {
+        const qs = new URLSearchParams({ page: String(page), limit: String(limit) });
+        if (opts.sort) qs.set('sort', opts.sort);
+        if (opts.search) qs.set('search', opts.search);
+        const res = await withTimeout(fetch(`tables/${encodeURIComponent(table)}?${qs.toString()}`));
+        if (!res.ok) throw new Error(`Lecture ${table} impossible (${res.status})`);
+        const json = await res.json();
+        const rows = Array.isArray(json.data) ? json.data : [];
+        out.push(...rows);
+        total = Number(json.total || 0);
+        if (rows.length < limit || out.length >= total) break;
+        page++;
+      }
+      let rows = out;
+      if (opts.filter) rows = rows.filter(opts.filter);
+      return { data: rows, total: rows.length };
+    },
+    async all(table, opts) { return (await DB.list(table, opts)).data; },
+    async get(table, id) {
+      if (DEMO) { await loadDemo(); return (mem.data[table] || []).find(r => String(r.id) === String(id)) || null; }
+      const res = await withTimeout(fetch(`tables/${encodeURIComponent(table)}/${encodeURIComponent(id)}`));
+      if (res.status === 404) return null;
+      if (!res.ok) throw new Error(`Lecture impossible (${res.status})`);
+      return res.json();
+    },
+    async create(table, row) {
+      row = Object.assign({}, row);
+      if (!row.id) row.id = U.uid();
+      if (DEMO) {
+        await loadDemo();
+        mem.data[table] = mem.data[table] || [];
+        mem.data[table].unshift(Object.assign({ created_at: Date.now() }, row));
+        return row;
+      }
+      const res = await withTimeout(fetch(`tables/${encodeURIComponent(table)}`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(row)
+      }));
+      if (!res.ok) throw new Error(`Enregistrement impossible (${res.status})`);
+      const saved = await res.json();
+      /* On conserve l'identifiant réellement attribué par la base */
+      return Object.assign({}, row, saved && saved.id ? { id: saved.id } : {});
+    },
+    async update(table, id, row) {
+      const payload = Object.assign({}, row); delete payload.id;
+      if (DEMO) {
+        await loadDemo();
+        const arr = mem.data[table] || (mem.data[table] = []);
+        const i = arr.findIndex(r => String(r.id) === String(id));
+        if (i >= 0) arr[i] = Object.assign({}, arr[i], payload, { id }); else arr.unshift(Object.assign({ id }, payload));
+        return Object.assign({ id }, payload);
+      }
+      const res = await withTimeout(fetch(`tables/${encodeURIComponent(table)}/${encodeURIComponent(id)}`, {
+        method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload)
+      }));
+      if (res.status === 404) return DB.create(table, Object.assign({ id }, payload));
+      if (!res.ok) throw new Error(`Mise à jour impossible (${res.status})`);
+      return res.json();
+    },
+    async save(table, row) {
+      if (row.id) return DB.update(table, row.id, row);
+      return DB.create(table, row);
+    },
+    async remove(table, id) {
+      if (DEMO) {
+        await loadDemo();
+        mem.data[table] = (mem.data[table] || []).filter(r => String(r.id) !== String(id));
+        return true;
+      }
+      const res = await withTimeout(fetch(`tables/${encodeURIComponent(table)}/${encodeURIComponent(id)}`, { method: 'DELETE' }));
+      if (!res.ok && res.status !== 404) throw new Error(`Suppression impossible (${res.status})`);
+      return true;
+    }
+  };
+
+  /* ---------------- Paramètres société ---------------- */
+  const Settings = {
+    current: Object.assign({}, SOCIETE_DEFAUT),
+    async load(force) {
+      if (DEMO) {
+        await loadDemo();
+        const row = (mem.data.parametres || [])[0];
+        Settings.current = Object.assign({}, SOCIETE_DEFAUT, row || {});
+        return Settings.current;
+      }
+      try {
+        const rows = await DB.all('parametres');
+        const row = rows.find(r => r.cle === 'societe') || rows[0];
+        if (row) {
+          Settings.current = Object.assign({}, SOCIETE_DEFAUT, row);
+          try { localStorage.setItem('sgt.societe', JSON.stringify(Settings.current)); } catch (e) { }
+        } else if (!force) {
+          try {
+            const cached = JSON.parse(localStorage.getItem('sgt.societe') || 'null');
+            if (cached) Settings.current = Object.assign({}, SOCIETE_DEFAUT, cached);
+          } catch (e) { }
+        }
+      } catch (e) {
+        console.warn('Paramètres non chargés', e.message);
+        try {
+          const cached = JSON.parse(localStorage.getItem('sgt.societe') || 'null');
+          if (cached) Settings.current = Object.assign({}, SOCIETE_DEFAUT, cached);
+        } catch (e2) { }
+      }
+      return Settings.current;
+    },
+    async save(data) {
+      const row = Object.assign({}, Settings.current, data, { id: Settings.current.id || 'societe', cle: 'societe' });
+      const saved = await DB.save('parametres', row);
+      Settings.current = Object.assign({}, row, saved && saved.id ? { id: saved.id } : {});
+      try { localStorage.setItem('sgt.societe', JSON.stringify(Settings.current)); } catch (e) { }
+      return Settings.current;
+    }
+  };
+
+  /* ---------------- Adresses imprimées sur les documents ----------------
+     Une adresse est un lieu réel (siège, bureau, dépôt…). Chaque adresse
+     précise sur quels documents elle s'imprime ; l'une d'elles est la
+     principale : elle ouvre l'en-tête et reste en pied de page.
+     Les anciens champs adresse1 / adresse2 restent alimentés pour tout code
+     qui les lirait encore : aucune donnée existante n'est perdue. */
+  const DOC_KEYS = [
+    { key: 'facture', label: 'Factures (proforma, acompte, finale)', court: 'Factures' },
+    { key: 'cotation', label: 'Cotations véhicule', court: 'Cotations' },
+    { key: 'vehicule', label: 'Bons de commande véhicule', court: 'BC véhicule' },
+    { key: 'livraison', label: 'Bons de livraison', court: 'Bons de livraison' },
+    { key: 'commande', label: 'Bons de commande marchandises', court: 'BC marchandises' },
+    { key: 'conteneur', label: 'Fiches conteneurs', court: 'Conteneurs' },
+    { key: 'journal', label: 'Journal comptable', court: 'Journal' }
+  ];
+
+  const ADR = {
+    KEYS: DOC_KEYS,
+
+    /* Reprise des anciens champs adresse1 / adresse2 en deux adresses */
+    depuisAnciens(s) {
+      s = s || Settings.current;
+      const arr = [];
+      const a1 = String(s.adresse1 || '').trim();
+      const a2 = String(s.adresse2 || '').trim();
+      if (a1) {
+        arr.push({
+          id: 'adr-siege', libelle: 'Siège social', ligne1: a1, ligne2: '',
+          telephone: String(s.telephone || '').trim(), email: String(s.email1 || '').trim(),
+          documents: ['tous'], principal: true
+        });
+      }
+      if (a2) {
+        arr.push({
+          id: 'adr-bureau', libelle: 'Bureau', ligne1: a2, ligne2: '',
+          telephone: String(s.telephone || '').trim(), email: String(s.email2 || '').trim(),
+          documents: ['tous'], principal: false
+        });
+      }
+      return arr;
+    },
+
+    normalize(a, i) {
+      a = a || {};
+      let docs = a.documents;
+      if (Array.isArray(docs)) docs = docs.slice();
+      else if (String(docs || 'tous') === 'tous') docs = ['tous'];
+      else docs = String(docs || '').split(',').map(x => x.trim()).filter(Boolean);
+      return {
+        id: a.id || ('adr-' + (i + 1)),
+        libelle: String(a.libelle || '').trim(),
+        ligne1: String(a.ligne1 || '').trim(),
+        ligne2: String(a.ligne2 || '').trim(),
+        telephone: String(a.telephone || '').trim(),
+        email: String(a.email || '').trim(),
+        /* Une liste vide est conservée telle quelle : c'est l'état « aucun
+           document coché » pendant la saisie. L'enregistrement refuse cet état. */
+        documents: docs,
+        principal: !!a.principal
+      };
+    },
+
+    /* Liste courante : adresses enregistrées, sinon reprise des anciens champs */
+    list() {
+      const stored = U.parseArray(Settings.current.adresses);
+      const src = stored.length ? stored : ADR.depuisAnciens();
+      const arr = src.map(ADR.normalize);
+      if (arr.length && !arr.some(a => a.principal)) arr[0].principal = true;
+      return arr;
+    },
+
+    appliesTo(a, docKey) {
+      if (!docKey) return true;
+      const docs = (a && a.documents) || [];
+      /* Aucun document coché : cette adresse ne s'imprime nulle part */
+      if (!docs.length) return false;
+      return docs.some(d => d === 'tous' || d === docKey);
+    },
+
+    /* Adresses retenues pour un document. Si aucune adresse ne le vise
+       explicitement, on imprime la principale : un document sans adresse
+       serait inutilisable. */
+    forDoc(docKey) {
+      const all = ADR.list();
+      const sel = all.filter(a => ADR.appliesTo(a, docKey));
+      if (sel.length) return sel;
+      const p = all.find(a => a.principal) || all[0];
+      return p ? [p] : [];
+    },
+
+    principale(docKey) {
+      const sel = ADR.forDoc(docKey);
+      return sel.find(a => a.principal) || sel[0] || null;
+    },
+
+    secondaires(docKey) {
+      const p = ADR.principale(docKey);
+      return ADR.forDoc(docKey).filter(a => a.id !== (p && p.id));
+    },
+
+    lignes(a) { return [a && a.ligne1, a && a.ligne2].filter(Boolean); },
+
+    /* Adresse condensée sur une ligne (pied de page) */
+    resume(a) { return a ? ADR.lignes(a).join(' — ') : ''; },
+
+    /* Libellé lisible des documents visés */
+    documentsLabel(a) {
+      const docs = (a && a.documents) || ['tous'];
+      if (docs.some(d => d === 'tous')) return 'Tous les documents';
+      return docs.map(d => {
+        const k = DOC_KEYS.find(x => x.key === d);
+        return k ? k.court : d;
+      }).join(', ');
+    },
+
+    /* Miroir des anciens champs : ne remplace que ce que l'adresse définit */
+    syncLegacy(adresses) {
+      const arr = (adresses || []).map(ADR.normalize);
+      const p = arr.find(a => a.principal) || arr[0];
+      const out = {};
+      if (!p) return out;
+      if (p.ligne1) out.adresse1 = p.ligne1;
+      out.adresse2 = p.ligne2 || '';
+      return out;
+    },
+
+    nouvelle() {
+      return {
+        id: U.uid(), libelle: '', ligne1: '', ligne2: '',
+        telephone: Settings.current.telephone || '',
+        email: Settings.current.email1 || '',
+        documents: ['tous'], principal: false
+      };
+    }
+  };
+
+  /* ---------------- Numérotation des documents ---------------- */
+  const NUM = {
+    async next(table, prefix, year) {
+      const y = year || new Date().getFullYear();
+      const rows = await DB.all(table);
+      const re = new RegExp('^' + prefix + '-' + y + '-(\\d{3,})$');
+      let max = 0;
+      rows.forEach(r => {
+        const num = r.numero || '';
+        const m = num.match(re);
+        if (m) max = Math.max(max, parseInt(m[1], 10));
+      });
+      return `${prefix}-${y}-${String(max + 1).padStart(3, '0')}`;
+    }
+  };
+
+  /* ---------------- UI : toasts, modales, confirmations ---------------- */
+  const UI = {
+    toast(msg, kind = 'ok', ms = 3600) {
+      let wrap = document.getElementById('toasts');
+      if (!wrap) { wrap = document.createElement('div'); wrap.id = 'toasts'; wrap.className = 'toast-wrap'; document.body.appendChild(wrap); }
+      const el = document.createElement('div');
+      el.className = 'toast ' + kind;
+      const ic = kind === 'err' ? 'fa-circle-exclamation' : kind === 'info' ? 'fa-circle-info' : 'fa-circle-check';
+      el.innerHTML = `<i class="fa-solid ${ic}"></i><div>${U.esc(msg)}</div>`;
+      wrap.appendChild(el);
+      setTimeout(() => { el.style.opacity = '0'; el.style.transform = 'translateY(6px)'; el.style.transition = '.2s'; }, ms);
+      setTimeout(() => el.remove(), ms + 260);
+    },
+
+    modal(opts) {
+      const backdrop = document.getElementById('modalBackdrop');
+      const box = document.getElementById('modal');
+      box.className = 'modal ' + (opts.size || '');
+      box.innerHTML = `
+        <div class="modal-head">
+          <div><h3>${U.esc(opts.title || '')}</h3>${opts.subtitle ? `<p>${U.esc(opts.subtitle)}</p>` : ''}</div>
+          <button class="modal-close" type="button" aria-label="Fermer"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div class="modal-body">${opts.body || ''}</div>
+        ${opts.footer === false ? '' : `<div class="modal-foot">${opts.footer || ''}</div>`}`;
+      backdrop.classList.add('show');
+      document.body.style.overflow = 'hidden';
+      const close = () => UI.closeModal();
+      box.querySelector('.modal-close').onclick = close;
+      backdrop.onclick = (e) => { if (e.target === backdrop && opts.dismissible !== false) close(); };
+      const onKey = (e) => { if (e.key === 'Escape' && opts.dismissible !== false) { close(); document.removeEventListener('keydown', onKey); } };
+      document.addEventListener('keydown', onKey);
+      if (typeof opts.onMount === 'function') opts.onMount(box, close);
+      return { box, close };
+    },
+
+    closeModal() {
+      const backdrop = document.getElementById('modalBackdrop');
+      if (!backdrop) return;
+      backdrop.classList.remove('show');
+      document.body.style.overflow = '';
+      const box = document.getElementById('modal');
+      if (box) box.innerHTML = '';
+    },
+
+    confirm(opts) {
+      return new Promise(resolve => {
+        const { close } = UI.modal({
+          size: 'sm',
+          title: opts.title || 'Confirmer',
+          body: `<p class="small" style="color:#46586f">${U.esc(opts.message || '')}</p>`,
+          footer: `<button class="btn" data-act="no">Annuler</button><div class="spacer"></div>
+                   <button class="btn ${opts.danger ? 'btn-danger' : 'btn-primary'}" data-act="yes">${U.esc(opts.confirm || 'Confirmer')}</button>`,
+          onMount(box, closeFn) {
+            box.querySelector('[data-act=no]').onclick = () => { closeFn(); resolve(false); };
+            box.querySelector('[data-act=yes]').onclick = () => { closeFn(); resolve(true); };
+          }
+        });
+        void close;
+      });
+    },
+
+    empty(title, text, actionHtml) {
+      return `<div class="empty"><i class="fa-regular fa-folder-open"></i><strong>${U.esc(title)}</strong>
+        <p>${U.esc(text || '')}</p>${actionHtml || ''}</div>`;
+    },
+
+    loading(text) {
+      return `<div style="padding:40px;text-align:center"><div class="loading-inline" style="justify-content:center">
+        <span class="spinner" style="border-color:rgba(11,32,56,.2);border-top-color:#12203a"></span>${U.esc(text || 'Chargement…')}</div></div>`;
+    },
+
+    badgeForFacture(f) {
+      const t = { proforma: ['b-proforma', 'Proforma'], acompte: ['b-acompte', 'Acompte'], finale: ['b-finale', 'Finale'] }[f.type] || ['b-brouillon', f.type];
+      const s = { brouillon: 'b-brouillon', envoyee: 'b-envoyee', payee: 'b-payee', annulee: 'b-annulee' }[f.statut] || 'b-brouillon';
+      const label = { brouillon: 'Brouillon', envoyee: 'Envoyée', payee: 'Payée', annulee: 'Annulée' }[f.statut] || f.statut;
+      return `<span class="badge ${t[0]}">${t[1]}</span> <span class="badge ${s}">${label}</span>`;
+    },
+
+    statutClass(s) {
+      return { Livré: 'b-livree', livree: 'b-livree', 'En transit': 'b-transit', Arrivé: 'b-envoyee', Dédouané: 'b-ok', Commande: 'b-brouillon', Cotation: 'b-cotation', Annulé: 'b-annulee', annulee: 'b-annulee', en_cours: 'b-en_cours', livree2: 'b-livree' }[s] || 'b-brouillon';
+    }
+  };
+
+  /* ---------------- Message de bienvenue à la connexion ---------------- */
+  const Bienvenue = {
+    CLE: 'sgt.bienvenue',
+    dejaVue() {
+      try { return sessionStorage.getItem(Bienvenue.CLE) === '1'; } catch (e) { return false; }
+    },
+    marquer() { try { sessionStorage.setItem(Bienvenue.CLE, '1'); } catch (e) { } },
+    /* Affiché une fois par session : la navigation entre les pages ne le réaffiche pas */
+    afficher(force) {
+      if (!force && Bienvenue.dejaVue()) return false;
+      const s = Settings.current;
+      const old = document.getElementById('welcome');
+      if (old) old.remove();
+
+      const el = document.createElement('div');
+      el.className = 'welcome';
+      el.id = 'welcome';
+      el.setAttribute('role', 'dialog');
+      el.setAttribute('aria-modal', 'true');
+      el.setAttribute('aria-labelledby', 'welcomeTitle');
+      el.innerHTML = `
+        <div class="welcome-card">
+          <img class="welcome-logo" src="${LOGO}" alt="Logo SELEX GÉNÉRAL TRADING">
+          <div class="welcome-eyebrow">Bienvenue dans</div>
+          <h2 class="welcome-title" id="welcomeTitle">SELEX GÉNÉRAL TRADING</h2>
+          <div class="welcome-tag">Commerce Général · Import-Export &amp; Logistique</div>
+          <div class="welcome-slogan">« Plus qu’un fournisseur ! »</div>
+          <button class="btn btn-gold welcome-btn" data-welcome="ok" type="button">
+            <i class="fa-solid fa-arrow-right-to-bracket"></i> Entrer dans l’application
+          </button>
+          <div class="welcome-foot">
+            ${U.esc(s.telephone || '')} · ${U.esc(s.email1 || '')}<br>
+            Kinshasa — RDC
+          </div>
+        </div>`;
+      document.body.appendChild(el);
+      requestAnimationFrame(() => el.classList.add('show'));
+
+      const fermer = () => {
+        Bienvenue.marquer();
+        el.classList.remove('show');
+        setTimeout(() => el.remove(), 320);
+        document.removeEventListener('keydown', onKey);
+      };
+      const onKey = (e) => { if (e.key === 'Escape' || e.key === 'Enter') { e.preventDefault(); fermer(); } };
+      el.querySelector('[data-welcome=ok]').onclick = fermer;
+      el.onclick = (e) => { if (e.target === el) fermer(); };
+      document.addEventListener('keydown', onKey);
+      setTimeout(() => { const b = el.querySelector('[data-welcome=ok]'); if (b) b.focus(); }, 360);
+      return true;
+    }
+  };
+
+  /* ---------------- Shell : navigation commune ---------------- */
+  const NAV = [
+    { group: 'Pilotage' },
+    { href: 'index.html', key: 'dashboard', label: 'Tableau de bord', icon: 'fa-gauge-high' },
+    { group: 'Ventes & documents' },
+    { href: 'factures.html', key: 'factures', label: 'Factures', icon: 'fa-file-invoice-dollar' },
+    { href: 'clients.html', key: 'clients', label: 'Clients', icon: 'fa-users' },
+    { href: 'commandes.html', key: 'commandes', label: 'Commandes', icon: 'fa-boxes-stacked' },
+    { href: 'livraisons.html', key: 'livraisons', label: 'Bons de livraison', icon: 'fa-truck-fast' },
+    { group: 'Import & trésorerie' },
+    { href: 'vehicules.html', key: 'vehicules', label: 'Automobile', icon: 'fa-car-side' },
+    { href: 'conteneurs.html', key: 'conteneurs', label: 'Conteneurs', icon: 'fa-ship' },
+    { href: 'comptabilite.html', key: 'comptabilite', label: 'Comptabilité', icon: 'fa-scale-balanced' },
+    { group: 'Administration' },
+    { href: 'parametres.html', key: 'parametres', label: 'Paramètres', icon: 'fa-gear' }
+  ];
+
+  const Shell = {
+    mount(opts) {
+      const s = Settings.current;
+      const navHtml = NAV.map(item => {
+        if (item.group) return `<div class="nav-group">${item.group}</div>`;
+        const active = item.key === opts.page ? ' active' : '';
+        return `<a class="nav-link${active}" href="${item.href}"><i class="fa-solid ${item.icon}"></i><span>${item.label}</span></a>`;
+      }).join('');
+
+      document.body.innerHTML = `
+        <div class="app">
+          <aside class="sidebar" id="sidebar">
+            <div class="brand">
+              <img class="brand-logo" src="${LOGO}" alt="Logo SELEX GÉNÉRAL TRADING">
+              <div>
+                <div class="brand-name">SELEX<br>Général Trading</div>
+                <div class="brand-sub">Commerce Général import - export &amp; Logistique</div>
+                <div class="brand-tag">Plus qu’un fournisseur !</div>
+              </div>
+            </div>
+            <nav class="nav">${navHtml}</nav>
+            <div class="sidebar-foot">
+              <strong>Kinshasa — RDC</strong>
+              ${U.esc(s.telephone)}<br>${U.esc(s.email1)}
+            </div>
+          </aside>
+          <div class="backdrop" id="backdrop"></div>
+          <div class="main">
+            <header class="topbar">
+              <button class="burger" id="burger" aria-label="Ouvrir le menu"><i class="fa-solid fa-bars"></i></button>
+              <div>
+                <div class="topbar-title">${U.esc(opts.title || '')}</div>
+                <div class="topbar-sub">${U.esc(opts.subtitle || '')}</div>
+              </div>
+              <div class="topbar-actions">${opts.actions || ''}</div>
+            </header>
+            <main class="page-content" id="page"></main>
+          </div>
+        </div>
+        <div class="toast-wrap" id="toasts"></div>
+        <div class="modal-backdrop" id="modalBackdrop"><div class="modal" id="modal"></div></div>`;
+
+      const sidebar = document.getElementById('sidebar');
+      const backdrop = document.getElementById('backdrop');
+      document.getElementById('burger').onclick = () => { sidebar.classList.toggle('open'); backdrop.classList.toggle('show'); };
+      backdrop.onclick = () => { sidebar.classList.remove('open'); backdrop.classList.remove('show'); };
+      if (DEMO) {
+        const bar = document.createElement('div');
+        bar.style.cssText = 'position:fixed;left:0;right:0;bottom:0;z-index:300;background:#a9740a;color:#fff;font-size:11.5px;font-weight:600;text-align:center;padding:4px 8px';
+        bar.textContent = 'Mode démonstration — données fictives, aucun enregistrement effectué';
+        document.body.appendChild(bar);
+      }
+
+      /* Message de bienvenue : une fois par session, sur la première page ouverte.
+         ?bienvenue=1 permet de le revoir volontairement. */
+      Bienvenue.afficher(/[?&]bienvenue=1/.test(location.search));
+
+      return document.getElementById('page');
+    }
+  };
+
+  /* ---------------- Mise en page des documents (PDF) ---------------- */
+  function refsSociete() {
+    const s = Settings.current;
+    const l1 = [s.adresse1].filter(Boolean).join(' · ');
+    return { s, l1 };
+  }
+
+  window.SELEX = {
+    DEMO, U, DB, Settings, NUM, UI, Shell, NAV, SOCIETE_DEFAUT, DEVISES, LOGO, Bienvenue,
+    BANQUES, MODES, ADR,
+    montantEnLettres, refsSociete,
+    // raccourcis fréquents
+    esc: U.esc, money: U.money, fmt: U.fmt
+  };
+})();
