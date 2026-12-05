@@ -9,6 +9,7 @@
   const state = { factures: [], paiements: [], clients: [], page: null, filtreType: '', filtreStatut: '', q: '' };
 
   async function init() {
+    await SGT_AUTH.exigerSession();
     await Settings.load();
     state.page = Shell.mount({
       page: 'factures',

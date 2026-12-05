@@ -12,6 +12,7 @@
   const state = { tx: [], page: null, q: '', type: '', cat: '', mois: '', chart: null, flash: '' };
 
   async function init() {
+    await SGT_AUTH.exigerSession();
     await Settings.load();
     state.page = Shell.mount({
       page: 'comptabilite',

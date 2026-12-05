@@ -10,6 +10,7 @@
   let adresses = [];      // adresses en cours d'édition (état de l'écran)
 
   async function init() {
+    await SGT_AUTH.exigerSession();
     const s = await Settings.load(true);
     adresses = ADR.list().map(a => Object.assign({}, a));
     page = Shell.mount({

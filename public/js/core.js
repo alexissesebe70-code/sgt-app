@@ -217,6 +217,25 @@
     return Promise.race([promise, new Promise((_, rej) => setTimeout(() => rej(new Error('timeout réseau')), T))]);
   }
 
+  /* Tous les appels passent par la couche authentifiée : elle ajoute le
+     jeton Firebase et renvoie l'utilisateur vers l'écran de connexion si
+     la session a expiré. */
+  function api(path, options) {
+    if (!window.SGT_AUTH) return Promise.reject(new Error('Session indisponible'));
+    return window.SGT_AUTH.appelApi(path, options);
+  }
+
+  /* Session expirée ou compte révoqué : on ne laisse pas un écran vide. */
+  function gererRefus(res) {
+    if (res.status === 401 || res.status === 403) {
+      return res.json().catch(() => ({})).then((j) => {
+        if (res.status === 401 && window.SGT_AUTH) window.SGT_AUTH.ecranConnexion('Votre session a expiré. Reconnectez-vous.');
+        throw new Error(j.message || 'Accès refusé');
+      });
+    }
+    return null;
+  }
+
   const DB = {
     async list(table, opts) {
       opts = opts || {};
@@ -237,7 +256,8 @@
         const qs = new URLSearchParams({ page: String(page), limit: String(limit) });
         if (opts.sort) qs.set('sort', opts.sort);
         if (opts.search) qs.set('search', opts.search);
-        const res = await withTimeout(fetch(`tables/${encodeURIComponent(table)}?${qs.toString()}`));
+        const res = await withTimeout(api(`api/tables/${encodeURIComponent(table)}?${qs.toString()}`));
+        if (res.status === 401 || res.status === 403) { await gererRefus(res); }
         if (!res.ok) throw new Error(`Lecture ${table} impossible (${res.status})`);
         const json = await res.json();
         const rows = Array.isArray(json.data) ? json.data : [];
@@ -253,8 +273,9 @@
     async all(table, opts) { return (await DB.list(table, opts)).data; },
     async get(table, id) {
       if (DEMO) { await loadDemo(); return (mem.data[table] || []).find(r => String(r.id) === String(id)) || null; }
-      const res = await withTimeout(fetch(`tables/${encodeURIComponent(table)}/${encodeURIComponent(id)}`));
+      const res = await withTimeout(api(`api/tables/${encodeURIComponent(table)}/${encodeURIComponent(id)}`));
       if (res.status === 404) return null;
+      if (res.status === 401 || res.status === 403) await gererRefus(res);
       if (!res.ok) throw new Error(`Lecture impossible (${res.status})`);
       return res.json();
     },
@@ -267,9 +288,10 @@
         mem.data[table].unshift(Object.assign({ created_at: Date.now() }, row));
         return row;
       }
-      const res = await withTimeout(fetch(`tables/${encodeURIComponent(table)}`, {
+      const res = await withTimeout(api(`api/tables/${encodeURIComponent(table)}`, {
         method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(row)
       }));
+      if (res.status === 401 || res.status === 403) await gererRefus(res);
       if (!res.ok) throw new Error(`Enregistrement impossible (${res.status})`);
       const saved = await res.json();
       /* On conserve l'identifiant réellement attribué par la base */
@@ -284,9 +306,10 @@
         if (i >= 0) arr[i] = Object.assign({}, arr[i], payload, { id }); else arr.unshift(Object.assign({ id }, payload));
         return Object.assign({ id }, payload);
       }
-      const res = await withTimeout(fetch(`tables/${encodeURIComponent(table)}/${encodeURIComponent(id)}`, {
+      const res = await withTimeout(api(`api/tables/${encodeURIComponent(table)}/${encodeURIComponent(id)}`, {
         method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload)
       }));
+      if (res.status === 401 || res.status === 403) await gererRefus(res);
       if (res.status === 404) return DB.create(table, Object.assign({ id }, payload));
       if (!res.ok) throw new Error(`Mise à jour impossible (${res.status})`);
       return res.json();
@@ -301,7 +324,8 @@
         mem.data[table] = (mem.data[table] || []).filter(r => String(r.id) !== String(id));
         return true;
       }
-      const res = await withTimeout(fetch(`tables/${encodeURIComponent(table)}/${encodeURIComponent(id)}`, { method: 'DELETE' }));
+      const res = await withTimeout(api(`api/tables/${encodeURIComponent(table)}/${encodeURIComponent(id)}`, { method: 'DELETE' }));
+      if (res.status === 401 || res.status === 403) await gererRefus(res);
       if (!res.ok && res.status !== 404) throw new Error(`Suppression impossible (${res.status})`);
       return true;
     }
@@ -653,6 +677,28 @@
     { href: 'parametres.html', key: 'parametres', label: 'Paramètres', icon: 'fa-gear' }
   ];
 
+  /* ---------------- Identité de la session affichée ---------------- */
+  function utilisateurCourant() {
+    return (window.SGT_AUTH && window.SGT_AUTH.utilisateur()) || null;
+  }
+  function nomUtilisateur() {
+    const u = utilisateurCourant();
+    if (!u) return 'Utilisateur';
+    return u.nom || String(u.email || '').split('@')[0] || 'Utilisateur';
+  }
+  function initiales() {
+    const nom = nomUtilisateur().replace(/[._-]+/g, ' ').trim();
+    const mots = nom.split(/\s+/).filter(Boolean);
+    if (!mots.length) return '?';
+    if (mots.length === 1) return mots[0].slice(0, 2).toUpperCase();
+    return (mots[0][0] + mots[mots.length - 1][0]).toUpperCase();
+  }
+  function libelleRole() {
+    const u = utilisateurCourant();
+    if (!u) return '';
+    return { admin: 'Administrateur', gestionnaire: 'Gestionnaire', lecteur: 'Lecture seule' }[u.role] || u.role;
+  }
+
   const Shell = {
     mount(opts) {
       const s = Settings.current;
@@ -674,6 +720,16 @@
               </div>
             </div>
             <nav class="nav">${navHtml}</nav>
+            <div class="sidebar-user">
+              <div class="sidebar-user-avatar" aria-hidden="true">${U.esc(initiales())}</div>
+              <div class="sidebar-user-info">
+                <div class="sidebar-user-name">${U.esc(nomUtilisateur())}</div>
+                <div class="sidebar-user-role">${U.esc(libelleRole())}</div>
+              </div>
+              <button class="sidebar-user-out" id="btnLogout" type="button" title="Se déconnecter" aria-label="Se déconnecter">
+                <i class="fa-solid fa-right-from-bracket"></i>
+              </button>
+            </div>
             <div class="sidebar-foot">
               <strong>Kinshasa — RDC</strong>
               ${U.esc(s.telephone)}<br>${U.esc(s.email1)}
@@ -699,6 +755,21 @@
       const backdrop = document.getElementById('backdrop');
       document.getElementById('burger').onclick = () => { sidebar.classList.toggle('open'); backdrop.classList.toggle('show'); };
       backdrop.onclick = () => { sidebar.classList.remove('open'); backdrop.classList.remove('show'); };
+
+      const btnLogout = document.getElementById('btnLogout');
+      if (btnLogout) {
+        btnLogout.onclick = async () => {
+          const ok = await UI.confirm({
+            title: 'Se déconnecter',
+            message: 'Voulez-vous fermer votre session ?',
+            confirm: 'Se déconnecter',
+            danger: true
+          });
+          if (!ok) return;
+          btnLogout.disabled = true;
+          window.SGT_AUTH.deconnexion();
+        };
+      }
       if (DEMO) {
         const bar = document.createElement('div');
         bar.style.cssText = 'position:fixed;left:0;right:0;bottom:0;z-index:300;background:#a9740a;color:#fff;font-size:11.5px;font-weight:600;text-align:center;padding:4px 8px';

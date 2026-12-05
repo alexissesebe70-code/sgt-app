@@ -6,6 +6,7 @@
   const { U, DB, UI, Shell, BIZ, Settings } = window.SELEX;
 
   async function init() {
+    await SGT_AUTH.exigerSession();
     await Settings.load();
     const page = Shell.mount({
       page: 'dashboard',

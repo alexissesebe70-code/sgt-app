@@ -89,6 +89,7 @@
   /* ---------------- Démarrage ---------------- */
 
   async function init() {
+    await SGT_AUTH.exigerSession();
     await Settings.load();
     state.page = Shell.mount({
       page: 'conteneurs',

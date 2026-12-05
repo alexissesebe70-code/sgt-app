@@ -8,6 +8,7 @@
   const state = { commandes: [], clients: [], livraisons: [], factures: [], page: null, q: '', statut: '' };
 
   async function init() {
+    await SGT_AUTH.exigerSession();
     await Settings.load();
     state.page = Shell.mount({
       page: 'commandes',
