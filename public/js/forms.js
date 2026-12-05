@@ -299,6 +299,101 @@
     return box;
   };
 
+  /* ================= Facturation automatique après paiement =================
+     Même mécanique que l'acceptation d'une cotation, qui attribue le numéro
+     du bon de commande, enregistre le document puis l'affiche : chaque
+     paiement reçu sur un dossier automobile produit sa facture.
+       · dossier non soldé → facture d'ACOMPTE du montant déjà encaissé
+       · dossier soldé     → facture FINALE du solde
+     La fonction ne facture que ce qui n'est pas déjà facturé : elle peut
+     donc être rappelée sans jamais créer de doublon. */
+  Forms.facturerApresPaiement = async function (vehicule, opts) {
+    if (!vehicule || !vehicule.id) return null;
+    opts = opts || {};
+    const rattrapage = !!opts.rattrapage;
+    const v = vehicule;
+    const dev = v.devise || Settings.current.devise;
+    const total = BIZ.vehiculeTotal(v);
+    if (total <= 0) return null;
+
+    const [factures, paiements] = await Promise.all([DB.all('factures'), DB.all('paiements')]);
+    const paye = BIZ.vehiclePaid(paiements, v.id);
+    /* Factures déjà rattachées à CE dossier. Les factures anciennes, créées
+       avant l'existence de vehicule_id, sont reconnues par le nom du client —
+       exactement comme la liste affichée dans le dossier. Sans ce repli, un
+       dossier historique recevrait une seconde facture pour le même argent. */
+    const mm = String(v.client_nom || '').trim().toLowerCase();
+    const duDossier = factures.filter(x => {
+      if (x.vehicule_id) return String(x.vehicule_id) === String(v.id);
+      return !!mm && String(x.client_nom || '').trim().toLowerCase() === mm;
+    });
+    const dejaFacture = duDossier
+      .filter(x => x.type === 'acompte' || x.type === 'finale')
+      .reduce((s, x) => s + BIZ.compute(x).total, 0);
+    const solde = paye + 0.01 >= total;
+
+    /* Un dossier ne reçoit qu'une seule facture finale, définitivement */
+    if (solde && duDossier.some(x => x.type === 'finale')) return null;
+
+    const montant = solde ? (total - dejaFacture) : (paye - dejaFacture);
+    if (!(montant > 0.01)) return null;
+
+    const type = solde ? 'finale' : 'acompte';
+    const numero = await NUM.next('factures', type === 'finale' ? 'FF' : 'AC');
+    const ref = BIZ.numeroVehicule(v);
+    const vehiculeTxt = [v.marque, v.modele, v.annee].filter(Boolean).join(' ') || 'Véhicule';
+
+    /* Paiements du dossier encore sans facture, du plus ancien au plus récent */
+    const libres = paiements
+      .filter(p => String(p.vehicule_id || '') === String(v.id) && !p.facture_id)
+      .sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')));
+
+    /* En rattrapage, le document est daté du jour où l'argent a été reçu :
+       une facture émise après coup ne doit pas paraître postérieure au
+       versement qu'elle justifie. */
+    const dateDoc = (rattrapage && libres[0] && libres[0].date) ? libres[0].date : U.today();
+
+    const doc = {
+      type,
+      numero,
+      parent_id: '',
+      vehicule_id: v.id,
+      client_id: v.client_id || '',
+      client_nom: v.client_nom || '',
+      client_telephone: v.client_telephone || '',
+      client_email: v.client_email || '',
+      client_adresse: v.client_adresse || '',
+      date: dateDoc,
+      echeance: type === 'finale' ? dateDoc : U.addDays(dateDoc, 7),
+      devise: dev,
+      objet: (type === 'finale' ? 'Solde du dossier ' : 'Acompte sur le dossier ') + ref + ' — ' + vehiculeTxt,
+      lignes: [{
+        designation: (type === 'finale' ? 'Solde du dossier ' : 'Acompte sur véhicule ') + vehiculeTxt + ' (dossier ' + ref + ')',
+        quantite: 1, unite: 'Forfait', prix: montant
+      }],
+      remise: 0, tva_taux: 0, deja_paye: 0,
+      statut: 'payee',
+      conditions: '',
+      notes: ''
+    };
+
+    const cree = await DB.create('factures', doc);
+
+    /* Les paiements encore non facturés sont rattachés à ce document :
+       le montant encaissé apparaît ainsi sur la facture elle-même. */
+    for (const p of libres) {
+      try { await DB.update('paiements', p.id, Object.assign({}, p, { facture_id: cree.id })); }
+      catch (e) { /* sans incidence sur la facture déjà créée */ }
+    }
+
+    if (rattrapage) {
+      UI.toast((type === 'finale' ? 'Facture finale ' : 'Facture d’acompte ') + numero + ' créée pour le paiement déjà reçu');
+    } else {
+      UI.toast((type === 'finale' ? 'Facture finale ' : 'Facture d’acompte ') + numero + ' générée');
+    }
+    return cree;
+  };
+
   /* ================= Encaissement ================= */
   Forms.paiementModal = function (opts) {
     opts = opts || {};

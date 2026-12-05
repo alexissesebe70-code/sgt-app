@@ -405,8 +405,66 @@
     ouvrirFacture(frais);
   }
 
+  /* ================= Rattrapage des factures manquantes =================
+     Des dossiers ont reçu des paiements avant que la facturation automatique
+     n'existe : l'argent est encaissé, mais aucune facture ne le justifie.
+     À l'ouverture du dossier, on émet la facture qui manque (acompte si le
+     dossier n'est pas soldé, finale s'il l'est), datée du jour du versement.
+     La fonction sous-jacente étant idempotente, un dossier déjà à jour ne
+     produit rien ; on mémorise en plus les dossiers traités pour ne pas
+     relire la base à chaque ouverture. */
+  const rattrapageFaits = new Set();
+  const rattrapageEnCours = new Set();
+
+  async function rattraperFactures(v) {
+    if (!v || !v.id) return false;
+    const cle = String(v.id);
+    /* Un double clic ne doit pas produire deux factures : la clé est
+       réservée avant toute lecture, pas seulement après écriture. */
+    if (rattrapageFaits.has(cle) || rattrapageEnCours.has(cle)) return false;
+    /* Réservé aux profils qui peuvent écrire : un lecteur ne doit pas
+       déclencher d'émission de document en consultant un dossier. */
+    if (!window.SGT_AUTH || typeof SGT_AUTH.peutEcrire !== 'function' || !SGT_AUTH.peutEcrire()) return false;
+    if (BIZ.estCotation(v)) return false;
+
+    rattrapageEnCours.add(cle);
+    try {
+      const paye = BIZ.vehiclePaid(state.paiements, v.id);
+      if (!(paye > 0.01)) { rattrapageFaits.add(cle); return false; }
+
+      const mm = String(v.client_nom || '').trim().toLowerCase();
+      const duDossier = (state.factures || []).filter(f => {
+        if (f.vehicule_id) return String(f.vehicule_id) === String(v.id);
+        return !!mm && String(f.client_nom || '').trim().toLowerCase() === mm;
+      });
+      const dejaFacture = duDossier
+        .filter(f => f.type === 'acompte' || f.type === 'finale')
+        .reduce((s, f) => s + BIZ.compute(f).total, 0);
+
+      const total = BIZ.vehiculeTotal(v);
+      const solde = paye + 0.01 >= total;
+      const manque = solde ? (total - dejaFacture) : (paye - dejaFacture);
+      if (!(manque > 0.01)) { rattrapageFaits.add(cle); return false; }
+
+      const f = await Forms.facturerApresPaiement(v, { rattrapage: true });
+      rattrapageFaits.add(cle);
+      if (!f) return false;
+      await reload();
+      return true;
+    } catch (e) {
+      console.error('Rattrapage de facture impossible', e);
+      return false;
+    } finally {
+      rattrapageEnCours.delete(cle);
+    }
+  }
+
   /* ================= Dossier véhicule (vue détaillée) ================= */
-  function dossier(v) {
+  async function dossier(v) {
+    /* Une facture manquante est émise avant l'affichage : le dossier
+       s'ouvre alors avec son document déjà en place. */
+    try { if (await rattraperFactures(v)) v = state.vehicules.find(x => String(x.id) === String(v.id)) || v; }
+    catch (e) { /* l'ouverture du dossier ne doit jamais échouer pour cela */ }
     const dev = v.devise || Settings.current.devise;
     const estCotation = BIZ.estCotation(v);
     const total = BIZ.vehiculeTotal(v);
@@ -604,11 +662,25 @@
         if (acc) acc.onclick = () => { close(); accepterCotation(v); };
 
         /* Le bouton « Paiement » n'existe plus quand le dossier est soldé
-           (remplacé par « Facture finale ») : on teste avant de lier. */
+           (remplacé par « Facture finale ») : on teste avant de lier.
+           Après enregistrement, la facture du paiement est produite
+           automatiquement puis présentée, comme le bon de commande. */
         const payBtn = b.querySelector('[data-act=pay]');
         if (payBtn) payBtn.onclick = () => {
           close();
-          Forms.paiementModal({ vehicule: v, reste, onSaved: () => reload() });
+          Forms.paiementModal({
+            vehicule: v, reste,
+            onSaved: async () => {
+              await reload();
+              const frais = state.vehicules.find(x => String(x.id) === String(v.id)) || v;
+              const facture = await Forms.facturerApresPaiement(frais);
+              await reload();
+              if (facture) {
+                const enregistree = state.factures.find(x => String(x.id) === String(facture.id)) || facture;
+                ouvrirFacture(enregistree);
+              }
+            }
+          });
         };
         /* Plus de « Facture proforma » : la cotation en tient lieu, et les
            factures d'acompte partent du bon de commande accepté. */
