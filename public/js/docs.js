@@ -345,6 +345,46 @@
     return `<div class="doc-totals">${rows.join('')}</div>`;
   }
 
+  /* ================= Briques des documents RH =================
+     Un modèle imprimé sans aucune saisie doit rester utilisable : chaque
+     champ laissé vide s'imprime en pointillés, à compléter à la main. */
+  function vp(v, n) {
+    const t = String(v == null ? '' : v).trim();
+    if (t) return U.esc(t);
+    return `<span class="rh-vide">${'…'.repeat(n || 26)}</span>`;
+  }
+
+  /* Table libellé / valeur. Les lignes sans valeur restent affichées : sur un
+     modèle vierge, le libellé et sa ligne de pointillés sont l'information. */
+  function blocFiche(titre, rows) {
+    const l = (rows || []).filter(Boolean);
+    if (!l.length) return '';
+    return `
+      <div style="padding:12px 26px 0">
+        <div class="doc-label">${U.esc(titre)}</div>
+        <table class="doc-table" style="margin-top:2px">
+          <tbody>${l.map(r => `<tr>
+            <td style="width:40%;color:#7a8aa0;border-bottom:1px solid #f2f5f9">${U.esc(r[0])}</td>
+            <td style="border-bottom:1px solid #f2f5f9;font-weight:600">${r[1]}</td>
+          </tr>`).join('')}</tbody>
+        </table>
+      </div>`;
+  }
+
+  /* Article de contrat : numéro, intitulé, texte. `texte` est déjà échappé
+     par l'appelant, qui y insère les valeurs du formulaire. */
+  function article(num, titre, texte) {
+    return `<div class="rh-art">
+      <div class="rh-art-t">${num ? U.esc(num) + '. ' : ''}${U.esc(titre)}</div>
+      <p>${texte}</p>
+    </div>`;
+  }
+
+  /* « Fait à …, le … » : clôt la rédaction avant les signatures. */
+  function faitA(lieu, date) {
+    return `<div class="rh-fait">Fait à ${vp(lieu, 14)}, le ${vp(date ? U.dateLong(date) : '', 16)}</div>`;
+  }
+
   const DOC = {
     /* --- Facture (proforma / acompte / finale) --- */
     facture(f, opts) {
@@ -1013,6 +1053,254 @@
           ${signataire('Le Vendeur — La Direction')}
         </div>
         ${piedDoc('acte')}`;
+    },
+
+    /* =========================================================
+       CONTRAT DE TRAVAIL
+       Le document est un modèle : tout champ non saisi s'imprime en
+       pointillés, pour être complété à la main puis signé.
+       ========================================================= */
+    contratTravail(d) {
+      d = d || {};
+      const s = Settings.current;
+      const dev = d.devise || s.devise || 'USD';
+      const salaire = U.n(d.salaire) > 0
+        ? `${U.money(U.n(d.salaire), dev)}${d.salaire_periode ? ' par ' + U.esc(String(d.salaire_periode).toLowerCase()) : ''}`
+        : vp(d.salaire_texte, 22);
+
+      const identite = [
+        ['Nom et prénom(s)', vp(d.employe_nom)],
+        ['Né(e) le', d.date_naissance ? U.dateLong(d.date_naissance) : vp('', 18)],
+        ['Lieu de naissance', vp(d.lieu_naissance, 18)],
+        ['Nationalité', vp(d.nationalite, 14)],
+        ['État civil', vp(d.etat_civil, 14)],
+        ["Pièce d'identité", vp(d.piece_identite, 18)],
+        ['Adresse', vp(d.adresse, 30)],
+        ['Téléphone', d.telephone ? U.esc(window.SELEX.Phone ? window.SELEX.Phone.pretty(d.telephone) : d.telephone) : vp('', 18)],
+        ['E-mail', vp(d.email, 22)]
+      ];
+
+      const poste = [
+        ['Fonction', vp(d.fonction, 20)],
+        ['Service / Département', vp(d.service, 18)],
+        ['Lieu de travail', vp(d.lieu_travail || s.ville_pays, 20)],
+        ['Date d’embauche', d.date_debut ? U.dateLong(d.date_debut) : vp('', 18)],
+        ['Type de contrat', vp(d.type_contrat, 16)],
+        ['Durée', vp(d.duree, 16)],
+        ['Période d’essai', vp(d.essai, 18)],
+        ['Horaires de travail', vp(d.horaires, 22)],
+        ['Rémunération', salaire]
+      ];
+
+      return `
+        ${enteteDoc('CONTRAT DE TRAVAIL', d.numero || '—', '', 'travail')}
+        <div class="doc-parties">
+          <div class="doc-party">
+            <div class="doc-label">L’employeur</div>
+            <div class="pname">${U.esc(s.nom || 'SELEX GÉNÉRAL TRADING')}</div>
+            <div class="pdet">
+              RCCM ${U.esc(s.rccm || '')}<br>
+              ID. NAT. ${U.esc(s.id_nat || '')}<br>
+              N° IMPÔT ${U.esc(s.impot || '')}<br>
+              ${U.esc(s.adresse1 || '')}${s.adresse1 ? '<br>' : ''}
+              Tél. ${U.esc(s.telephone || '')}
+            </div>
+          </div>
+          <div class="doc-party">
+            <div class="doc-label">L’employé(e)</div>
+            <div class="pname">${vp(d.employe_nom, 26)}</div>
+            <div class="pdet">
+              ${d.adresse ? U.esc(d.adresse) + '<br>' : ''}
+              ${d.telephone ? 'Tél. ' + U.esc(d.telephone) + '<br>' : ''}
+              ${d.email ? U.esc(d.email) : ''}
+              ${(!d.adresse && !d.telephone && !d.email) ? 'Domicile, téléphone et e-mail à compléter' : ''}
+            </div>
+          </div>
+        </div>
+        <div style="padding:12px 26px 0">
+          <div class="doc-label">Objet du contrat</div>
+          <table class="doc-table" style="margin-top:2px"><tbody>
+            <tr><td style="width:40%;color:#7a8aa0;border-bottom:1px solid #f2f5f9">Référence</td>
+              <td style="border-bottom:1px solid #f2f5f9;font-weight:600">${vp(d.numero, 18)}</td></tr>
+            <tr><td style="color:#7a8aa0;border-bottom:1px solid #f2f5f9">Date de signature</td>
+              <td style="border-bottom:1px solid #f2f5f9;font-weight:600">${d.date_signature ? U.dateLong(d.date_signature) : vp(U.dateLong(U.today()), 18)}</td></tr>
+          </tbody></table>
+        </div>
+        ${blocFiche('Identité de l’employé(e)', identite)}
+        ${blocFiche('Emploi et conditions', poste)}
+
+        <div class="rh-corps">
+          ${article('Article 1', 'Engagement',
+            `L’employeur engage <strong>${vp(d.employe_nom, 26)}</strong> en qualité de <strong>${vp(d.fonction, 20)}</strong>,
+             au service <strong>${vp(d.service, 18)}</strong>, à compter du <strong>${d.date_debut ? U.dateLong(d.date_debut) : vp('', 18)}</strong>.`)}
+          ${article('Article 2', 'Durée du contrat',
+            `Le présent contrat est conclu pour une durée de <strong>${vp(d.duree, 16)}</strong>
+             (${vp(d.type_contrat, 16)}). Il prend fin de plein droit à son terme ou selon les conditions prévues par la loi.
+             ${d.essai ? `Une période d’essai de <strong>${U.esc(d.essai)}</strong> est prévue ; elle peut être rompue par l’une ou l’autre partie.` : ''}`)}
+          ${article('Article 3', 'Fonctions et lieu de travail',
+            `L’employé(e) exerce les fonctions attachées à son poste sous l’autorité de la Direction, au lieu de travail suivant :
+             <strong>${vp(d.lieu_travail || s.ville_pays, 22)}</strong>. Toute affectation à un autre lieu requiert son accord écrit.`)}
+          ${article('Article 4', 'Durée et horaires de travail',
+            `La durée hebdomadaire de travail est fixée à <strong>${vp(d.heures, 12)}</strong> heures, réparties selon les horaires suivants :
+             <strong>${vp(d.horaires, 24)}</strong>. Les heures supplémentaires éventuelles sont rémunérées ou récupérées conformément
+             à la législation du travail en vigueur.`)}
+          ${article('Article 5', 'Rémunération',
+            `En contrepartie de son travail, l’employé(e) perçoit une rémunération de <strong>${salaire}</strong>,
+             payable ${vp(d.mode_paie || 'au plus tard le 5 du mois suivant', 24)}. Les retenues légales (impôts, sécurité sociale)
+             sont opérées à la source.`)}
+          ${article('Article 6', 'Congés',
+            `L’employé(e) bénéficie d’un congé annuel payé de <strong>${vp(d.conges ? d.conges + ' jours ouvrables' : '', 20)}</strong>,
+             ainsi que des congés de circonstance prévus par la loi. Les dates de congé sont fixées d’un commun accord avec la Direction.`)}
+          ${article('Article 7', 'Obligations et confidentialité',
+            `L’employé(e) s’engage à exécuter sa prestation avec soin et loyauté, à respecter les consignes et le règlement intérieur
+             de l’entreprise, et à garder strictement confidentielles les informations commerciales, financières et techniques dont il/elle
+             aurait connaissance dans l’exercice de ses fonctions, pendant toute la durée du contrat et après son terme.`)}
+          ${article('Article 8', 'Résiliation',
+            `Le contrat peut être résilié par l’une ou l’autre partie dans le respect du préavis légal, notifié par écrit.
+             La rupture pour faute grave, après procédure contradictoire, est régie par la législation du travail applicable.`)}
+          ${article('Article 9', 'Litiges',
+            `Tout différend relatif à l’exécution ou à l’interprétation du présent contrat sera d’abord réglé à l’amiable ;
+             à défaut, il sera porté devant la juridiction compétente du lieu de travail.`)}
+        </div>
+
+        ${faitA(d.lieu_signature || s.ville_pays, d.date_signature)}
+        <div class="doc-signs">
+          <div class="doc-sign"><strong>L’employeur</strong>Nom, qualité, date et signature</div>
+          <div class="doc-sign"><strong>L’employé(e)</strong>« Lu et approuvé » — date et signature</div>
+        </div>
+        <div style="padding:14px 26px 0">${signataire('La Direction')}</div>
+        ${piedDoc('travail')}`;
+    },
+
+    /* =========================================================
+       ATTESTATION DE SERVICE — modèle à compléter
+       ========================================================= */
+    attestationService(d) {
+      d = d || {};
+      const s = Settings.current;
+      const nom = vp(d.employe_nom, 26);
+      const fonction = vp(d.fonction, 20);
+      const debut = d.date_debut ? U.dateLong(d.date_debut) : vp('', 18);
+      const fin = d.date_fin ? U.dateLong(d.date_fin) : 'la date de la présente attestation';
+      const lieu = d.lieu_signature || s.ville_pays || 'Kinshasa';
+
+      return `
+        ${enteteDoc('ATTESTATION DE SERVICE', d.numero || '—', '', 'attestation')}
+        <div class="rh-entete-texte">
+          <div class="doc-label">Attestation</div>
+          <p>
+            Je soussigné(e), agissant au nom et pour le compte de
+            <strong>${U.esc(s.nom || 'SELEX GÉNÉRAL TRADING')}</strong>, société de commerce général,
+            import-export et logistique, atteste par la présente que :
+          </p>
+        </div>
+        <div class="rh-nom">${nom}</div>
+        <div class="rh-entete-texte" style="padding-top:0">
+          <p class="rh-suite">a travaillé au sein de notre entreprise aux conditions suivantes :</p>
+        </div>
+        ${blocFiche('Identification', [
+          ['Nom et prénom(s)', nom],
+          ['Date et lieu de naissance', d.date_naissance
+            ? U.dateLong(d.date_naissance) + (d.lieu_naissance ? ' à ' + U.esc(d.lieu_naissance) : '')
+            : vp('', 26)],
+          ['Nationalité', vp(d.nationalite, 16)],
+          ['Adresse', vp(d.adresse, 30)]
+        ])}
+        ${blocFiche('Service et fonctions', [
+          ['Fonction occupée', fonction],
+          ['Service / Département', vp(d.service, 20)],
+          ['Type de contrat', vp(d.type_contrat, 16)],
+          ['Date d’entrée en service', debut],
+          ['Date de fin des services', d.date_fin ? U.dateLong(d.date_fin) : vp('', 18)],
+          ['Motif du départ', vp(d.motif_fin, 22)]
+        ])}
+        <div class="rh-entete-texte" style="padding-top:10px">
+          <p>
+            Pendant cette période, <strong>${nom}</strong> a exercé les fonctions de <strong>${fonction}</strong>
+            avec compétence, loyauté et ponctualité. Il/elle a fait preuve de
+            ${vp(d.appreciation || 'sérieux, d’initiative et d’un bon esprit de collaboration', 34)}.
+          </p>
+          <p>
+            Il/elle quitte libre de tout engagement envers notre société, tous les documents et matériels mis à sa disposition
+            ayant été restitués. La présente attestation est délivrée à l’intéressé(e) pour servir et valoir ce que de droit.
+          </p>
+        </div>
+        ${faitA(lieu, d.date_signature)}
+        <div class="doc-signs">
+          <div class="doc-sign"><strong>Signature de l’employé(e)</strong>Reçu remis ce jour — date et signature</div>
+          ${signataire(d.signature_role || 'Le Service du Personnel')}
+        </div>
+        ${piedDoc('attestation')}`;
+    },
+
+    /* =========================================================
+       ATTESTATION DE CONGÉ — modèle à compléter
+       ========================================================= */
+    attestationConge(d) {
+      d = d || {};
+      const s = Settings.current;
+      const nom = vp(d.employe_nom, 26);
+      const fonction = vp(d.fonction, 20);
+      const lieu = d.lieu_signature || s.ville_pays || 'Kinshasa';
+      const jours = U.n(d.jours) > 0 ? U.fmt(U.n(d.jours), 0) + ' jour' + (U.n(d.jours) > 1 ? 's' : '') : vp(d.jours_texte || '', 14);
+      const du = d.date_debut ? U.dateLong(d.date_debut) : vp('', 18);
+      const au = d.date_fin ? U.dateLong(d.date_fin) : vp('', 18);
+      const reprise = d.date_reprise
+        ? U.dateLong(d.date_reprise)
+        : (d.date_fin ? U.dateLong(U.addDays(d.date_fin, 1)) : vp('', 18));
+
+      return `
+        ${enteteDoc('ATTESTATION DE CONGÉ', d.numero || '—', '', 'attestation')}
+        <div class="rh-entete-texte">
+          <div class="doc-label">Congé accordé</div>
+          <p>
+            Nous soussignés, <strong>${U.esc(s.nom || 'SELEX GÉNÉRAL TRADING')}</strong>,
+            attestons par la présente que :
+          </p>
+        </div>
+        <div class="rh-nom">${nom}</div>
+        <div class="rh-entete-texte" style="padding-top:0">
+          <p class="rh-suite">membre de notre personnel, a obtenu le congé détaillé ci-dessous :</p>
+        </div>
+        ${blocFiche('Identification', [
+          ['Nom et prénom(s)', nom],
+          ['Fonction', fonction],
+          ['Service / Département', vp(d.service, 20)],
+          ['Matricule', vp(d.matricule, 16)],
+          ['Date d’embauche', d.date_embauche ? U.dateLong(d.date_embauche) : vp('', 18)]
+        ])}
+        ${blocFiche('Détail du congé', [
+          ['Type de congé', vp(d.type_conge || 'Congé annuel payé', 22)],
+          ['Motif / Justification', vp(d.motif, 26)],
+          ['Période du', du],
+          ['Période au', au],
+          ['Durée totale', jours],
+          ['Solde de congés restant', vp(d.solde ? U.fmt(U.n(d.solde), 0) + ' jour' + (U.n(d.solde) > 1 ? 's' : '') : '', 16)],
+          ['Reprise du service', reprise]
+        ])}
+        <div class="rh-entete-texte" style="padding-top:10px">
+          <p>
+            L’intéressé(e) est autorisé(e) à s’absenter du <strong>${du}</strong> au <strong>${au}</strong> inclus,
+            soit <strong>${jours}</strong>, et est tenu(e) de reprendre son service le <strong>${reprise}</strong>.
+          </p>
+          <p>
+            ${d.reprise_salaire === 'non'
+              ? 'Cette période n’est pas rémunérée.'
+              : 'Le salaire est maintenu pendant toute la durée du congé conformément à la réglementation en vigueur.'}
+            Le présent congé ne peut être prolongé qu’avec l’accord écrit préalable de la Direction ;
+            à défaut, tout dépassement est considéré comme une absence non justifiée.
+          </p>
+          <p>
+            La présente attestation est délivrée à l’intéressé(e) pour servir et valoir ce que de droit.
+          </p>
+        </div>
+        ${(d.notes) ? `<div class="doc-notes"><h4>Observations</h4>${U.esc(d.notes)}</div>` : ''}
+        ${faitA(lieu, d.date_signature)}
+        <div class="doc-signs">
+          <div class="doc-sign"><strong>Signature de l’employé(e)</strong>Reçu copie ce jour — date et signature</div>
+          ${signataire(d.signature_role || 'Le Service du Personnel')}
+        </div>
+        ${piedDoc('attestation')}`;
     }
   };
 

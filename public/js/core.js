@@ -386,6 +386,8 @@
     { key: 'conteneur', label: 'Fiches conteneurs', court: 'Conteneurs' },
     { key: 'visa', label: 'Dossiers de visa (rapport et facture)', court: 'Visas' },
     { key: 'acte', label: 'Actes de vente de véhicules', court: 'Actes de vente' },
+    { key: 'travail', label: 'Contrats de travail', court: 'Contrats' },
+    { key: 'attestation', label: 'Attestations de service et de congé', court: 'Attestations' },
     { key: 'journal', label: 'Journal comptable', court: 'Journal' }
   ];
 
@@ -678,6 +680,7 @@
     { href: 'conteneurs.html', key: 'conteneurs', label: 'Conteneurs', icon: 'fa-ship' },
     { href: 'comptabilite.html', key: 'comptabilite', label: 'Comptabilité', icon: 'fa-scale-balanced' },
     { group: 'Administration' },
+    { href: 'ressources-humaines.html', key: 'rh', label: 'Ressources humaines', icon: 'fa-users-gear' },
     { href: 'parametres.html', key: 'parametres', label: 'Paramètres', icon: 'fa-gear' }
   ];
 

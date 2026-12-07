@@ -111,7 +111,8 @@ npm run db:console:local     # console SQL locale
 - **Actes de vente** (`actes.html`) : génération des actes de cession des véhicules **vendus par SELEX GÉNÉRAL TRADING** (`AV-AAAA-NNN`). Le dossier automobile livré fournit l'acheteur, le véhicule et le prix ; l'acte reprend châssis, immatriculation, kilométrage, carte grise, pièce d'identité de l'acheteur et les montants (prix, réglé, reste). Un véhicule livré sans acte est signalé dans la liste pour régularisation.
 - **Conteneurs** : suivi des expéditions
 - **Comptabilité** : journal de caisse, moyens de règlement (banques et microfinances RDC)
-- **Paramètres** : identité de l'entreprise, adresses imprimées par type de document
+- **Ressources humaines** (`ressources-humaines.html`) : trois modèles de documents RH à compléter puis à générer — **contrat de travail** (`CT-AAAA-NNN`) avec les 9 articles (engagement, durée, fonctions, horaires, rémunération, congés, obligations, résiliation, litiges), **attestation de service** (`AS-AAAA-NNN`) et **attestation de congé** (`AC-AAAA-NNN`, durée et date de reprise calculées depuis les dates). Chaque formulaire peut rester partiellement vide : les champs non saisis s'impriment **en pointillés**, pour être complétés à la main sur le papier. Un **modèle vierge** est consultable sans rien saisir. Bouton **Générer** → aperçu avec Imprimer / PDF / WhatsApp / e-mail.
+- **Paramètres** : identité de l'entreprise, adresses imprimées par type de document, et **zone dangereuse** pour vider toutes les données métier d'un seul clic (admin uniquement, confirmation à recopier, paramètres de l'entreprise conservés)
 - **Saisie assistée** : indicatifs téléphoniques (113 pays, RDC en tête), catalogues de marques et couleurs
 - **Mode démonstration** : `?demo=1` ajoute un jeu de données fictif en mémoire (aucun enregistrement)
 

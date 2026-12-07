@@ -408,6 +408,22 @@ table.doc-table tbody td.r{text-align:right;font-variant-numeric:tabular-nums;wh
 /* Document plus long qu'une page : la hauteur minimale d'une feuille A4
    rejetait le pied de page seul sur une page presque vide. */
 .doc-paper.doc-flux{min-height:0}
+/* ---------------- Modèles RH : contrat, attestations ----------------
+   Ces documents partent d'un formulaire laissé vide : les champs non
+   saisis s'impriment en pointillés, à compléter à la main sur le papier. */
+.rh-vide{color:#b3c0d1;letter-spacing:.06em;font-weight:500}
+.rh-corps{padding:14px 26px 0}
+.rh-art{margin-bottom:9px;break-inside:avoid;page-break-inside:avoid}
+.rh-art-t{font-size:10.4px;font-weight:800;color:var(--navy-800);letter-spacing:.02em;margin-bottom:2px}
+.rh-art p{margin:0;font-size:10.6px;line-height:1.62;color:#33465e;text-align:justify}
+.rh-entete-texte{padding:16px 26px 0;font-size:11px;line-height:1.7;color:#33465e}
+.rh-entete-texte p{margin:0 0 8px}
+.rh-entete-texte p:last-child{margin-bottom:0}
+.rh-entete-texte .rh-suite{margin:0}
+.rh-nom{padding:6px 26px 4px;font-family:var(--serif);font-size:19px;letter-spacing:.05em;color:var(--navy-800);text-align:center}
+.rh-fait{padding:16px 26px 0;font-size:10.6px;color:#40536b;text-align:right}
+.rh-modele{display:flex;gap:14px;align-items:flex-start;flex-wrap:wrap}
+.rh-modele .field{min-width:180px}
 /* Blocs insécables à l'export PDF et à l'impression : un total ou une
    signature ne doit jamais être tranché par un saut de page.
    Volontairement limité aux blocs de synthèse : appliquer l'insécabilité
@@ -549,6 +565,21 @@ table.data tbody tr.row-flash{background:#fdf6e3;box-shadow:inset 3px 0 0 var(--
 .alert i{margin-top:2px}
 .alert.info{background:var(--blue-bg);color:#1a4f8a;border-color:#cfe0f4}
 .alert.danger{background:var(--red-bg);color:#8c1c24;border-color:#f3cdcf}
+/* Zone dangereuse des paramètres : un cadre rouge discret, jamais alarmant
+   dans le flux normal de la page, qui signale une action sans retour. */
+.card-danger{border-color:#efc9cb;box-shadow:0 1px 2px rgba(176,36,45,.06)}
+.card-danger .card-head{background:#fdf4f4;border-bottom-color:#f3cdcf;border-radius:var(--radius) var(--radius) 0 0}
+.card-danger .card-title{color:#8c1c24}
+.danger-item{display:flex;align-items:center;gap:16px;flex-wrap:wrap;justify-content:space-between}
+.danger-item>div{min-width:0;flex:1 1 260px}
+.danger-item strong{font-size:13.2px;color:#8c1c24}
+/* Cartes des modèles RH */
+.rh-carte{transition:border-color .16s,box-shadow .16s}
+.rh-carte:hover{border-color:#d8c48c;box-shadow:0 4px 16px rgba(11,32,56,.08)}
+.rh-carte-icone{width:42px;height:42px;border-radius:11px;display:grid;place-items:center;
+  background:var(--gold-soft);color:#8c6c1f;font-size:17px;margin-bottom:12px}
+.rh-carte-titre{font-size:15px;font-weight:800;letter-spacing:-.01em;margin:0 0 6px}
+.rh-carte-texte{font-size:12.6px;line-height:1.6;color:var(--muted);margin:0 0 10px}
 .mini-list{display:flex;flex-direction:column;gap:10px}
 .mini-item{display:flex;align-items:center;gap:11px;padding:9px 0;border-bottom:1px solid var(--line-2)}
 .mini-item:last-child{border-bottom:0}

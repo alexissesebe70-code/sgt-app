@@ -7,7 +7,9 @@ import {
   creer,
   mettreAJour,
   supprimer,
-  tableValide
+  tableValide,
+  viderTables,
+  TABLES_AUTORISEES
 } from './donnees'
 import { assurerSchema } from './schema'
 
@@ -286,6 +288,33 @@ app.delete('/api/tables/:table/:id', async (c) => {
   const ok = await supprimer(c.env.DB, table, c.req.param('id'))
   if (!ok) return reponseErreur(c, 404, 'introuvable', 'Enregistrement introuvable.')
   return c.json({ ok: true })
+})
+
+/* ---------------- Purge globale — zone dangereuse ----------------
+   Efface définitivement toutes les données métier. Réservée aux admins :
+   c'est une opération sans retour, elle ne doit pas être à portée d'un
+   profil gestionnaire. Les comptes restent intacts, sinon plus personne
+   ne pourrait se reconnecter. La confirmation est vérifiée ici aussi :
+   le client demande de saisir un mot, le serveur l'exige à nouveau. */
+app.post('/api/purge', async (c) => {
+  if (!estAdmin(c)) {
+    return reponseErreur(c, 403, 'admin_requis', 'Seul un administrateur peut vider les données.')
+  }
+
+  const corps = await c.req.json<Record<string, unknown>>().catch(() => null)
+  const mot = String((corps && corps.confirmation) || '').trim().toUpperCase()
+  if (mot !== 'SUPPRIMER') {
+    return reponseErreur(c, 400, 'confirmation_invalide', 'Confirmation incorrecte.')
+  }
+
+  const resultat = await viderTables(
+    c.env.DB,
+    /* `parametres` est volontairement exclue : la zone dangereuse annonce
+       conserver l'identité de l'entreprise, et l'effacer obligerait à tout
+       ressaisir (adresses imprimées, RCCM, devise…) sur chaque document. */
+    TABLES_AUTORISEES.filter(t => t !== 'parametres')
+  )
+  return c.json({ ok: true, total: resultat.total, detail: resultat.detail })
 })
 
 /* ---------------- Compatibilité anciens appels `tables/...` ---------------- */

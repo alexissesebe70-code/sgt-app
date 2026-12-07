@@ -180,3 +180,25 @@ export async function supprimer(db: D1Database, table: NomTable, id: string) {
     .run()
   return (res.meta.changes || 0) > 0
 }
+
+/* =========================================================
+   Purge globale — « zone dangereuse » des paramètres
+   ---------------------------------------------------------
+   Efface le contenu métier de l'application. Les comptes
+   utilisateurs et le journal de connexions ne sont jamais
+   touchés : supprimer les comptes couperait l'accès à tous.
+   ========================================================= */
+export async function viderTables(db: D1Database, tables: readonly NomTable[]) {
+  const detail: Record<string, number> = {}
+  let total = 0
+  for (const table of tables) {
+    const res = await db
+      .prepare('DELETE FROM records WHERE table_name = ?')
+      .bind(table)
+      .run()
+    const n = Number(res.meta.changes || 0)
+    detail[table] = n
+    total += n
+  }
+  return { total, detail }
+}

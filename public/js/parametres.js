@@ -149,12 +149,35 @@
               <p><strong>4. Exporter</strong> → sur chaque aperçu : Télécharger PDF, Imprimer, WhatsApp, E-mail.</p>
             </div>
           </div>
+
+          <div class="card card-danger">
+            <div class="card-head">
+              <div class="card-title">Zone dangereuse<small>Actions irréversibles sur les données de l’application</small></div>
+            </div>
+            <div class="card-body">
+              <div class="danger-item">
+                <div>
+                  <strong>Vider toutes les données</strong>
+                  <p class="hint" style="margin-top:3px">
+                    Efface clients, factures, paiements, commandes, livraisons, dossiers véhicules,
+                    conteneurs, visas, actes de vente et écritures comptables. Les paramètres de
+                    l’entreprise sont conservés.
+                  </p>
+                </div>
+                <button class="btn btn-danger btn-sm" type="button" id="btnPurge">
+                  <i class="fa-solid fa-triangle-exclamation"></i> Tout vider
+                </button>
+              </div>
+            </div>
+          </div>
         </div>
       </div>`;
 
     document.getElementById('btnSave2').onclick = save;
     document.getElementById('btnSave').onclick = save;
     document.getElementById('btnReset').onclick = reset;
+    const btnPurge = document.getElementById('btnPurge');
+    if (btnPurge) btnPurge.onclick = purger;
     document.getElementById('btnAddAdr').onclick = () => {
       adresses.push(ADR.nouvelle());
       if (!adresses.some(a => a.principal)) adresses[0].principal = true;
@@ -346,6 +369,72 @@
     const base = Object.assign({}, SOCIETE_DEFAUT, { id: 'societe', cle: 'societe' });
     adresses = ADR.depuisAnciens(base).map(a => Object.assign({}, a));
     render(base);
+  }
+
+  /* ---------- Zone dangereuse : vider toutes les données ----------
+     Action sans retour : on demande de recopier SUPPRIMER, et le serveur
+     revérifie ce mot. Un clic malheureux ne peut rien effacer. */
+  async function purger() {
+    const role = window.SGT_AUTH.role();
+    if (role !== 'admin') {
+      UI.toast('Seul un administrateur peut vider les données', 'err', 4200);
+      return;
+    }
+
+    UI.modal({
+      size: 'sm',
+      title: 'Vider toutes les données',
+      subtitle: 'Cette action est définitive et ne peut pas être annulée.',
+      body: `
+        <div class="alert danger" style="margin-bottom:14px">
+          <i class="fa-solid fa-triangle-exclamation"></i>
+          <div>
+            Clients, factures, paiements, commandes, livraisons, dossiers véhicules,
+            conteneurs, visas, actes de vente et écritures comptables seront
+            <strong>effacés de la base partagée</strong>, pour tous les appareils.
+            Les paramètres de l’entreprise et les comptes utilisateurs sont conservés.
+          </div>
+        </div>
+        <div class="field">
+          <label>Recopiez <strong>SUPPRIMER</strong> pour confirmer</label>
+          <input type="text" id="purgeMot" autocomplete="off" placeholder="SUPPRIMER">
+        </div>`,
+      footer: `<button class="btn" data-act="no">Annuler</button><div class="spacer"></div>
+        <button class="btn btn-danger" data-act="ok" id="purgeGo" disabled>
+          <i class="fa-solid fa-trash-can"></i> Tout vider définitivement</button>`,
+      onMount(b, close) {
+        const champ = b.querySelector('#purgeMot');
+        const go = b.querySelector('#purgeGo');
+        const valide = () => String(champ.value || '').trim().toUpperCase() === 'SUPPRIMER';
+        champ.oninput = () => { go.disabled = !valide(); };
+        champ.focus();
+
+        b.querySelector('[data-act=no]').onclick = close;
+        go.onclick = async () => {
+          if (!valide()) return;
+          go.disabled = true;
+          go.innerHTML = '<span class="spinner" style="border-color:rgba(255,255,255,.4);border-top-color:#fff"></span> Suppression…';
+          try {
+            const res = await window.SGT_AUTH.appelApi('api/purge', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ confirmation: 'SUPPRIMER' })
+            });
+            const json = await res.json().catch(() => ({}));
+            if (!res.ok) throw new Error(json.message || 'Suppression impossible (' + res.status + ')');
+            close();
+            UI.toast(`${json.total || 0} enregistrement(s) supprimé(s). Les données sont vides.`, 'ok', 5200);
+            /* Les listes en mémoire des autres pages sont périmées : on repart
+               d'un chargement propre plutôt que d'afficher des lignes mortes. */
+            setTimeout(() => location.reload(), 1400);
+          } catch (e) {
+            UI.toast(e.message, 'err', 6000);
+            go.disabled = false;
+            go.innerHTML = '<i class="fa-solid fa-trash-can"></i> Tout vider définitivement';
+          }
+        };
+      }
+    });
   }
 
   document.addEventListener('DOMContentLoaded', init);
