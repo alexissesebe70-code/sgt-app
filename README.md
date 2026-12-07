@@ -107,6 +107,8 @@ npm run db:console:local     # console SQL locale
 - **Clients** : répertoire, historique des documents, encaissements
 - **Commandes / Livraisons** : bons de commande et de livraison
 - **Automobile** : dossiers d'importation (67 marques, 41 modèles Toyota…, cascade marque → modèle), cotations, bons de commande véhicule
+- **Gestion des visas** (`visas.html`) : dossiers de demande de visa par destination — **Dubaï, Chine, Turquie, RSA, Europe, Canada, Autres** — avec fiche demandeur complète (identité, passeport, coordonnées téléphone/WhatsApp/e-mail/adresse), voyage, pièces du dossier et **comptabilité du dossier** (frais consulaires + frais de service SELEX + frais annexes, encaissements, reste à payer). Statuts : **Nouvelle demande → En attente → Obtenu / Refusé**. Un **rapport de demande** (`VIS-AAAA-NNN`) et une **facture des frais** (`VIS-F-AAAA-NNN`) s'impriment, s'enregistrent en PDF et partagent par WhatsApp/e-mail. Onglets de filtrage par destination, export CSV.
+- **Actes de vente** (`actes.html`) : génération des actes de cession des véhicules **vendus par SELEX GÉNÉRAL TRADING** (`AV-AAAA-NNN`). Le dossier automobile livré fournit l'acheteur, le véhicule et le prix ; l'acte reprend châssis, immatriculation, kilométrage, carte grise, pièce d'identité de l'acheteur et les montants (prix, réglé, reste). Un véhicule livré sans acte est signalé dans la liste pour régularisation.
 - **Conteneurs** : suivi des expéditions
 - **Comptabilité** : journal de caisse, moyens de règlement (banques et microfinances RDC)
 - **Paramètres** : identité de l'entreprise, adresses imprimées par type de document

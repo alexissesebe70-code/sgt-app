@@ -19,11 +19,11 @@
     page.innerHTML = UI.loading('Chargement des données…');
 
     try {
-      const [factures, paiements, vehicules, clients, transactions, livraisons] = await Promise.all([
+      const [factures, paiements, vehicules, clients, transactions, livraisons, visas] = await Promise.all([
         DB.all('factures'), DB.all('paiements'), DB.all('vehicules'),
-        DB.all('clients'), DB.all('transactions'), DB.all('livraisons')
+        DB.all('clients'), DB.all('transactions'), DB.all('livraisons'), DB.all('visas')
       ]);
-      render(page, { factures, paiements, vehicules, clients, transactions, livraisons });
+      render(page, { factures, paiements, vehicules, clients, transactions, livraisons, visas });
     } catch (e) {
       console.error(e);
       page.innerHTML = `<div class="alert danger"><i class="fa-solid fa-triangle-exclamation"></i>
@@ -47,6 +47,18 @@
     const inMonth = (t, m) => String(t.date || '').slice(0, 7) === m;
     const eMois = entrees.filter(t => inMonth(t, moisCourant)).reduce((s, t) => s + U.n(t.montant), 0);
     const sMois = sorties.filter(t => inMonth(t, moisCourant)).reduce((s, t) => s + U.n(t.montant), 0);
+
+    /* --- Visas (dossiers suivis à part des ventes) --- */
+    const visas = Array.isArray(d.visas) ? d.visas : [];
+    const visasEnCours = visas.filter(v => v.statut === 'Nouvelle demande' || v.statut === 'En attente');
+    const visasObtenus = visas.filter(v => v.statut === 'Obtenu').length;
+    const visasAttente = visas.filter(v => v.statut === 'En attente').length;
+    const zoneVisa = ['Dubaï', 'Chine', 'Turquie', 'RSA', 'Europe', 'Canada', 'Autres']
+      .map(z => ({ z, n: visas.filter(v => v.destination === z).length }))
+      .filter(x => x.n > 0);
+
+    /* --- Véhicules livrés : candidats à l'acte de vente --- */
+    const vehVendus = d.vehicules.filter(v => v.statut === 'Livré' && !BIZ.estCotation(v));
 
     /* --- Créances (factures non soldées) --- */
     let creancesTotal = 0, creancesNb = 0;
@@ -199,6 +211,73 @@
                   <div class="mini-sub">${U.date(a.date)}</div>
                 </div>
               </a>`).join('')}</div>` : UI.empty('Aucune activité', 'Créez votre première facture pour démarrer.', '<a class="btn btn-primary btn-sm" href="factures.html?new=1"><i class="fa-solid fa-plus"></i> Nouvelle facture</a>')}
+          </div>
+        </div>
+      </div>
+
+      <div class="grid grid-2" style="margin-bottom:16px">
+        <div class="card">
+          <div class="card-head">
+            <div class="card-title">Gestion des visas<small>Dubaï · Chine · Turquie · RSA · Europe · Canada · Autres</small></div>
+            <div class="spacer"></div>
+            <a class="btn btn-xs btn-gold" href="visas.html"><i class="fa-solid fa-passport"></i> Ouvrir</a>
+          </div>
+          <div class="card-body">
+            ${visas.length ? `
+              <div class="grid grid-2" style="gap:10px;margin-bottom:12px">
+                <div class="fieldset" style="padding:11px 13px">
+                  <div class="kpi-label">Dossiers en cours</div>
+                  <div style="font-size:20px;font-weight:800">${visasEnCours.length}</div>
+                  <div class="cell-sub">${visasAttente} en attente de décision</div>
+                </div>
+                <div class="fieldset" style="padding:11px 13px">
+                  <div class="kpi-label">Visas obtenus</div>
+                  <div style="font-size:20px;font-weight:800;color:#0f7a52">${visasObtenus}</div>
+                  <div class="cell-sub">sur ${visas.length} demande(s)</div>
+                </div>
+              </div>
+              <div class="section-label">Répartition par destination</div>
+              <div style="display:flex;flex-wrap:wrap;gap:6px">
+                ${zoneVisa.map(x => `<a class="chip plain" href="visas.html"><i class="fa-solid fa-location-dot"></i> ${U.esc(x.z)} <strong style="margin-left:2px">${x.n}</strong></a>`).join('')}
+              </div>
+              <div class="section-label" style="margin-top:14px">Dernières demandes</div>
+              <div class="mini-list scroll-y">
+                ${visas.slice().sort((a, b) => String(b.date || '').localeCompare(String(a.date || ''))).slice(0, 4).map(v => `
+                  <a class="mini-item" href="visas.html?id=${encodeURIComponent(v.id)}">
+                    <div class="mini-ic"><i class="fa-solid fa-passport"></i></div>
+                    <div class="mini-main">
+                      <div class="mini-title">${U.esc(v.demandeur_nom || '—')}</div>
+                      <div class="mini-sub">${U.esc(v.numero || '')} · ${U.esc(v.destination || '—')}</div>
+                    </div>
+                    <span class="badge ${v.statut === 'Obtenu' ? 'b-obtenu' : v.statut === 'Refusé' ? 'b-refuse' : v.statut === 'En attente' ? 'b-attente' : 'b-nouvelle'}">${U.esc(v.statut || 'Nouvelle demande')}</span>
+                  </a>`).join('')}
+              </div>` : UI.empty('Aucune demande de visa',
+                'Enregistrez les demandeurs, leurs coordonnées et le suivi de leur dossier — rapport et facture imprimables.',
+                '<a class="btn btn-primary btn-sm" href="visas.html"><i class="fa-solid fa-passport"></i> Gestion des visas</a>')}
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div class="card-title">Actes de vente<small>Véhicules vendus par SELEX GÉNÉRAL TRADING</small></div>
+            <div class="spacer"></div>
+            <a class="btn btn-xs" href="actes.html"><i class="fa-solid fa-file-contract"></i> Ouvrir</a>
+          </div>
+          <div class="card-body">
+            ${vehVendus.length ? `
+              <div class="mini-list">
+                ${vehVendus.slice(0, 4).map(v => `
+                  <a class="mini-item" href="actes.html?vehicule=${encodeURIComponent(v.id)}">
+                    <div class="mini-ic" style="background:var(--green-bg);color:var(--green)"><i class="fa-solid fa-car-side"></i></div>
+                    <div class="mini-main">
+                      <div class="mini-title">${U.esc([v.marque, v.modele, v.annee].filter(Boolean).join(' '))}</div>
+                      <div class="mini-sub">${U.esc(v.client_nom || '—')} · ${U.esc(BIZ.numeroVehicule(v))}</div>
+                    </div>
+                    <div class="mini-val">${U.fmt(BIZ.vehiculeTotal(v), 0)} ${U.deviseSym(v.devise || dev)}</div>
+                  </a>`).join('')}
+              </div>` : UI.empty('Aucun véhicule livré',
+                'Les actes de vente se génèrent depuis les dossiers automobiles livrés.',
+                '<a class="btn btn-primary btn-sm" href="vehicules.html"><i class="fa-solid fa-car"></i> Ouvrir l’automobile</a>')}
           </div>
         </div>
       </div>

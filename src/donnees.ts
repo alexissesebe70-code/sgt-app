@@ -16,7 +16,9 @@ export const TABLES_AUTORISEES = [
   'vehicules',
   'conteneurs',
   'transactions',
-  'parametres'
+  'parametres',
+  'visas',
+  'actes_vente'
 ] as const
 
 export type NomTable = (typeof TABLES_AUTORISEES)[number]

@@ -384,6 +384,8 @@
     { key: 'livraison', label: 'Bons de livraison', court: 'Bons de livraison' },
     { key: 'commande', label: 'Bons de commande marchandises', court: 'BC marchandises' },
     { key: 'conteneur', label: 'Fiches conteneurs', court: 'Conteneurs' },
+    { key: 'visa', label: 'Dossiers de visa (rapport et facture)', court: 'Visas' },
+    { key: 'acte', label: 'Actes de vente de véhicules', court: 'Actes de vente' },
     { key: 'journal', label: 'Journal comptable', court: 'Journal' }
   ];
 
@@ -669,8 +671,10 @@
     { href: 'clients.html', key: 'clients', label: 'Clients', icon: 'fa-users' },
     { href: 'commandes.html', key: 'commandes', label: 'Commandes', icon: 'fa-boxes-stacked' },
     { href: 'livraisons.html', key: 'livraisons', label: 'Bons de livraison', icon: 'fa-truck-fast' },
+    { href: 'visas.html', key: 'visas', label: 'Gestion des visas', icon: 'fa-passport' },
     { group: 'Import & trésorerie' },
     { href: 'vehicules.html', key: 'vehicules', label: 'Automobile', icon: 'fa-car-side' },
+    { href: 'actes.html', key: 'actes', label: 'Actes de vente', icon: 'fa-file-contract' },
     { href: 'conteneurs.html', key: 'conteneurs', label: 'Conteneurs', icon: 'fa-ship' },
     { href: 'comptabilite.html', key: 'comptabilite', label: 'Comptabilité', icon: 'fa-scale-balanced' },
     { group: 'Administration' },

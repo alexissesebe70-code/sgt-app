@@ -158,6 +158,36 @@
     numeroVehicule(v) {
       if (!v) return '—';
       return v.numero_commande || v.numero || '—';
+    },
+    /* ---- Visas ----
+       Le montant dû pour une demande de visa additionne trois postes :
+       les frais consulaires (payés à l'ambassade), les frais de service
+       SELEX (l'accompagnement) et d'éventuels frais annexes (traduction,
+       légalisation, photos, rendez-vous). */
+    visaTotal(v) {
+      if (!v) return 0;
+      return U.n(v.frais_consulaire) + U.n(v.frais_service) + U.n(v.autres_frais);
+    },
+    /* Montant réellement encaissé sur une demande de visa. */
+    paidForVisa(paiements, visaId) {
+      return (paiements || []).filter(p => String(p.visa_id) === String(visaId))
+        .reduce((s, p) => s + U.n(p.montant), 0);
+    },
+    visaSolde(v, paiements) {
+      return Math.max(0, BIZ.visaTotal(v) - BIZ.paidForVisa(paiements, v && v.id));
+    },
+    /* Lignes de facturation d'une demande de visa : chaque poste payant
+       devient une ligne du document remis au client. */
+    visaLignes(v) {
+      if (!v) return [];
+      const dest = String(v.destination || '').trim();
+      const suffixe = dest ? ' — ' + dest : '';
+      const out = [];
+      if (U.n(v.frais_consulaire) > 0) out.push({ designation: 'Frais consulaires' + suffixe, quantite: 1, unite: 'Forfait', prix: U.n(v.frais_consulaire) });
+      if (U.n(v.frais_service) > 0) out.push({ designation: 'Frais de service et accompagnement du dossier' + suffixe, quantite: 1, unite: 'Forfait', prix: U.n(v.frais_service) });
+      if (U.n(v.autres_frais) > 0) out.push({ designation: 'Frais annexes (traduction, légalisation, photos, rendez-vous)' + suffixe, quantite: 1, unite: 'Forfait', prix: U.n(v.autres_frais) });
+      if (!out.length) out.push({ designation: 'Frais de dossier visa' + suffixe, quantite: 1, unite: 'Forfait', prix: BIZ.visaTotal(v) });
+      return out;
     }
   };
 
@@ -169,7 +199,8 @@
     livraison: 'BON DE LIVRAISON',
     cotation: 'COTATION',
     vehicule: 'BON DE COMMANDE VÉHICULE',
-    commande: 'BON DE COMMANDE'
+    commande: 'BON DE COMMANDE',
+    visa: 'FACTURE — FRAIS DE VISA'
   };
 
   /* Mode de règlement lisible : « Banque : EQUITY BCDC » quand l'opération
@@ -684,6 +715,304 @@
           ${signataire('La Direction')}
         </div>
         ${piedDoc('journal')}`;
+    },
+
+    /* =========================================================
+       VISAS — deux documents par demande :
+         · visa()        → rapport de suivi remis au client
+         · factureVisa() → facture des frais de dossier
+       ========================================================= */
+
+    /* --- Rapport / fiche de demande de visa --- */
+    visa(v, paiements) {
+      const s = Settings.current;
+      const dev = v.devise || s.devise || 'USD';
+      const total = BIZ.visaTotal(v);
+      const paye = BIZ.paidForVisa(paiements, v.id);
+      const reste = Math.max(0, total - paye);
+
+      const meta = [
+        ['Date de la demande', U.dateLong(v.date)],
+        ['Destination', v.destination || '—'],
+        ['Statut du dossier', v.statut || 'Nouvelle demande'],
+        ['Devise', dev]
+      ];
+
+      /* Étapes suivies par un dossier de visa */
+      const ETAPES = ['Nouvelle demande', 'En attente', 'Obtenu', 'Refusé'];
+      const rangStatut = Math.max(0, ETAPES.indexOf(String(v.statut || 'Nouvelle demande')));
+
+      const demandeur = [
+        ['Nom et prénom(s)', v.demandeur_nom],
+        ['Date de naissance', v.date_naissance ? U.date(v.date_naissance) : ''],
+        ['Lieu de naissance', v.lieu_naissance],
+        ['Nationalité', v.nationalite],
+        ['Sexe', v.sexe],
+        ['Profession', v.profession],
+        ['Type de passeport', v.type_passeport],
+        ['N° de passeport', v.passeport],
+        ['Passeport délivré le', v.passeport_delivre ? U.date(v.passeport_delivre) : ''],
+        ['Passeport expire le', v.passeport_expire ? U.date(v.passeport_expire) : ''],
+        ['Situation matrimoniale', v.situation_famille]
+      ].filter(r => r[1]);
+
+      const contact = [
+        ['Téléphone', v.telephone],
+        ['WhatsApp', v.whatsapp],
+        ['E-mail', v.email],
+        ['Adresse', v.adresse],
+        ['Ville / pays de résidence', v.ville_residence]
+      ].filter(r => r[1]);
+
+      const voyage = [
+        ['Type de visa', v.type_visa],
+        ['Motif du voyage', v.motif],
+        ['Date de départ souhaitée', v.date_depart ? U.date(v.date_depart) : ''],
+        ['Durée du séjour', v.duree_sejour],
+        ['Rendez-vous ambassade', v.date_rendez_vous ? U.date(v.date_rendez_vous) : ''],
+        ['Date de dépôt du dossier', v.date_depot ? U.date(v.date_depot) : ''],
+        ['Date de décision', v.date_decision ? U.date(v.date_decision) : ''],
+        ['N° de visa délivré', v.numero_visa],
+        ['Validité du visa', v.validite_visa],
+        ['Référence dossier ambassade', v.reference_ambassade]
+      ].filter(r => r[1]);
+
+      const bloc = (titre, rows) => rows.length ? `
+        <div style="padding:12px 26px 0">
+          <div class="doc-label">${U.esc(titre)}</div>
+          <table class="doc-table" style="margin-top:2px">
+            <tbody>${rows.map(r => `<tr>
+              <td style="width:42%;color:#7a8aa0;border-bottom:1px solid #f2f5f9">${U.esc(r[0])}</td>
+              <td style="border-bottom:1px solid #f2f5f9;font-weight:600">${U.esc(r[1])}</td>
+            </tr>`).join('')}</tbody>
+          </table>
+        </div>` : '';
+
+      /* Suivi visuel des quatre états du dossier */
+      const suivi = ETAPES.map((e, i) => {
+        const fait = i < rangStatut;
+        const ici = i === rangStatut;
+        return `<div style="flex:1;text-align:center;padding:8px 4px;border-radius:8px;${ici ? 'background:#eef4fc;border:1px solid #c9dcf3' : ''}">
+          <div style="font-size:15px;color:${fait ? '#0f7a52' : (ici ? '#1d5fa8' : '#b9c5d4')}">
+            <i class="fa-solid ${fait ? 'fa-circle-check' : (e === 'Refusé' ? 'fa-circle-xmark' : 'fa-circle')}"></i></div>
+          <div style="font-size:10px;font-weight:700;color:${fait ? '#0f7a52' : (ici ? '#12203a' : '#8b9ab0')};margin-top:3px">${U.esc(e)}</div>
+        </div>`;
+      }).join('<div style="width:10px"></div>');
+
+      return `
+        ${enteteDoc('RAPPORT DE DEMANDE DE VISA', v.numero, '', 'visa')}
+        ${blocClient({ nom: v.demandeur_nom, adresse: v.adresse, telephone: v.telephone, email: v.email }, meta)}
+        <div style="padding:12px 26px 0">
+          <div class="doc-label">Suivi du dossier</div>
+          <div style="display:flex;align-items:stretch;gap:0;margin-top:4px">${suivi}</div>
+        </div>
+        ${bloc('Identité du demandeur', demandeur)}
+        ${bloc('Coordonnées', contact)}
+        ${bloc('Voyage et démarches', voyage)}
+        <div class="doc-table-wrap" style="padding-top:12px">
+          <table class="doc-table">
+            <thead><tr><th>Poste</th><th class="r" style="width:140px">Montant (${U.deviseSym(dev)})</th></tr></thead>
+            <tbody>
+              ${U.n(v.frais_consulaire) ? `<tr><td>Frais consulaires — ${U.esc(v.destination || '')}</td><td class="r">${U.fmt(v.frais_consulaire)}</td></tr>` : ''}
+              ${U.n(v.frais_service) ? `<tr><td>Frais de service et accompagnement</td><td class="r">${U.fmt(v.frais_service)}</td></tr>` : ''}
+              ${U.n(v.autres_frais) ? `<tr><td>Frais annexes (traduction, légalisation, photos)</td><td class="r">${U.fmt(v.autres_frais)}</td></tr>` : ''}
+              <tr style="background:#f8fafc"><td style="font-weight:800">TOTAL DU DOSSIER</td>
+                <td class="r" style="font-weight:800">${U.fmt(total)}</td></tr>
+              ${paye > 0 ? `<tr><td>Déjà réglé</td><td class="r" style="color:#0f7a52">${U.fmt(paye)}</td></tr>` : ''}
+              <tr><td style="font-weight:700">Reste à payer</td><td class="r" style="font-weight:700;color:${reste > 0.01 ? '#b0242d' : '#0f7a52'}">${U.fmt(reste)}</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="doc-notes">
+          <h4>Observations</h4>
+          ${v.notes ? U.esc(v.notes) : 'Dossier suivi par ' + U.esc(s.nom || 'SELEX GÉNÉRAL TRADING') + ' — destination ' + U.esc(v.destination || '—') + '.'}
+          ${v.pieces && U.parseArray(v.pieces).length ? `<h4 style="margin-top:9px">Pièces du dossier</h4>${U.parseArray(v.pieces).map(p => '• ' + U.esc(p)).join('<br>')}` : ''}
+        </div>
+        <div class="doc-signs">
+          <div class="doc-sign"><strong>Le demandeur</strong>Lu et approuvé — date et signature</div>
+          ${signataire('Service Visas')}
+        </div>
+        ${piedDoc('visa')}`;
+    },
+
+    /* --- Facture des frais de dossier visa --- */
+    factureVisa(v, paiements, numero) {
+      const s = Settings.current;
+      const dev = v.devise || s.devise || 'USD';
+      const total = BIZ.visaTotal(v);
+      const paye = BIZ.paidForVisa(paiements, v.id);
+      const net = Math.max(0, total - paye);
+      const lignes = BIZ.visaLignes(v);
+
+      const meta = [
+        ['Date', U.dateLong(v.date)],
+        ['Échéance', 'À réception'],
+        ['Destination', v.destination || '—'],
+        ['Devise', dev]
+      ];
+
+      const rows = lignes.map((l, i) => `<tr>
+        <td style="width:26px;color:#8b9ab0">${i + 1}</td>
+        <td>${U.esc(l.designation)}</td>
+        <td class="r">${U.fmt(l.quantite, 0)}</td>
+        <td class="r">${U.fmt(l.prix)}</td>
+        <td class="r"><strong>${U.fmt(l.quantite * l.prix)}</strong></td>
+      </tr>`).join('');
+
+      return `
+        ${enteteDoc('FACTURE — FRAIS DE VISA', numero || ('VIS-' + (v.numero || '')), '', 'visa')}
+        ${blocClient({ nom: v.demandeur_nom, adresse: v.adresse, telephone: v.telephone, email: v.email }, meta)}
+        <div style="padding:10px 26px 0"><div class="doc-label">Objet</div>
+          <div style="font-size:11px;font-weight:600">Frais de constitution et de suivi du dossier de visa — ${U.esc(v.destination || '—')}${v.passeport ? ' (passeport ' + U.esc(v.passeport) + ')' : ''}</div></div>
+        <div class="doc-table-wrap">
+          <table class="doc-table">
+            <thead><tr><th style="width:26px">#</th><th>Désignation</th><th class="r" style="width:60px">Qté</th>
+              <th class="r" style="width:92px">P.U. (${U.deviseSym(dev)})</th><th class="r" style="width:104px">Montant</th></tr></thead>
+            <tbody>${rows || `<tr><td colspan="5" style="color:#8b9ab0">Aucune ligne</td></tr>`}</tbody>
+          </table>
+        </div>
+        <div class="doc-totals-zone">
+          <div class="doc-words">
+            <strong>Arrêté à la somme de</strong>
+            ${U.esc(window.SELEX.montantEnLettres(net, dev))}
+          </div>
+          <div class="doc-totals">
+            <div class="dt grand"><span>TOTAL</span><span>${U.fmt(total)} ${U.deviseSym(dev)}</span></div>
+            ${paye > 0 ? `<div class="dt paid"><span>Déjà versé</span><span>− ${U.fmt(paye)} ${U.deviseSym(dev)}</span></div>` : ''}
+            <div class="dt net"><span>NET À PAYER</span><span>${U.fmt(net)} ${U.deviseSym(dev)}</span></div>
+          </div>
+        </div>
+        <div class="doc-notes">
+          <h4>Conditions de règlement</h4>
+          ${U.esc(v.conditions || s.conditions || '')}
+          <h4 style="margin-top:9px">Mention</h4>
+          Les frais consulaires sont reversés à la représentation diplomatique ; les frais de service rémunèrent la constitution et le suivi du dossier par ${U.esc(s.nom || 'SELEX GÉNÉRAL TRADING')}. Un refus de visa n'ouvre pas droit au remboursement des frais consulaires.
+        </div>
+        <div class="doc-signs">
+          <div class="doc-sign"><strong>Le client (lu et approuvé)</strong>Date et signature</div>
+          ${signataire('La Direction')}
+        </div>
+        ${piedDoc('visa')}`;
+    },
+
+    /* =========================================================
+       ACTE DE VENTE — véhicule vendu par SELEX GÉNÉRAL TRADING
+       Contrat de cession entre le vendeur (SELEX) et l'acheteur.
+       ========================================================= */
+    acteVente(a, v, factures) {
+      const s = Settings.current;
+      const dev = (a && a.devise) || (v && v.devise) || s.devise || 'USD';
+      const prix = U.n(a && a.prix_vente != null ? a.prix_vente : (BIZ.vehiculeTotal(v) || 0));
+      const paye = U.n(a && a.montant_paye);
+      const reste = Math.max(0, prix - paye);
+
+      const marque = (a && a.marque) || (v && v.marque) || '';
+      const modele = (a && a.modele) || (v && v.modele) || '';
+      const annee = (a && a.annee) || (v && v.annee) || '';
+      const chassis = (a && a.chassis) || (v && v.chassis) || '';
+      const couleur = (a && a.couleur) || (v && v.couleur) || '';
+      const immat = (a && a.immatriculation) || '';
+      const km = (a && a.kilometrage) || '';
+      const carte = (a && a.carte_grise) || '';
+
+      const meta = [
+        ['Date de vente', U.dateLong((a && a.date) || U.today())],
+        ['Devise', dev],
+        ['Mode de règlement', (a && a.mode_reglement) || '—'],
+        ['Lieu', (a && a.lieu) || s.ville_pays || 'Kinshasa']
+      ];
+
+      const identVeh = [
+        ['Marque', marque], ['Modèle', modele], ['Année modèle', annee],
+        ['Couleur', couleur], ['N° de châssis (VIN)', chassis],
+        ['N° d’immatriculation', immat], ['Kilométrage', km],
+        ['N° carte grise', carte]
+      ].filter(r => r[1]);
+
+      const identAcq = [
+        ['Nom et prénom(s)', (a && a.acheteur_nom) || (v && v.client_nom)],
+        ['Pièce d’identité', a && a.acheteur_piece],
+        ['N° de la pièce', a && a.acheteur_piece_numero],
+        ["Adresse", (a && a.acheteur_adresse) || (v && v.client_adresse)],
+        ['Téléphone', (a && a.acheteur_telephone) || (v && v.client_telephone)],
+        ['E-mail', (a && a.acheteur_email) || (v && v.client_email)]
+      ].filter(r => r[1]);
+
+      const bloc = (titre, rows) => rows.length ? `
+        <div style="padding:12px 26px 0">
+          <div class="doc-label">${U.esc(titre)}</div>
+          <table class="doc-table" style="margin-top:2px">
+            <tbody>${rows.map(r => `<tr>
+              <td style="width:42%;color:#7a8aa0;border-bottom:1px solid #f2f5f9">${U.esc(r[0])}</td>
+              <td style="border-bottom:1px solid #f2f5f9;font-weight:600">${U.esc(r[1])}</td>
+            </tr>`).join('')}</tbody>
+          </table>
+        </div>` : '';
+
+      const txtVeh = [marque, modele, annee].filter(Boolean).join(' ') || 'le véhicule désigné ci-dessous';
+
+      return `
+        ${enteteDoc('ACTE DE VENTE DE VÉHICULE', a && a.numero || '—', '', 'acte')}
+        <div class="doc-parties">
+          <div class="doc-party">
+            <div class="doc-label">Le vendeur</div>
+            <div class="pname">${U.esc(s.nom || 'SELEX GÉNÉRAL TRADING')}</div>
+            <div class="pdet">
+              RCCM ${U.esc(s.rccm || '')}<br>
+              ID. NAT. ${U.esc(s.id_nat || '')}<br>
+              N° IMPÔT ${U.esc(s.impot || '')}<br>
+              Tél. ${U.esc(s.telephone || '')}
+            </div>
+          </div>
+          <div class="doc-party">
+            <div class="doc-label">L’acheteur</div>
+            <div class="pname">${U.esc((a && a.acheteur_nom) || (v && v.client_nom) || '—')}</div>
+            <div class="pdet">
+              ${((a && a.acheteur_adresse) || (v && v.client_adresse)) ? U.esc((a && a.acheteur_adresse) || v.client_adresse) + '<br>' : ''}
+              ${((a && a.acheteur_telephone) || (v && v.client_telephone)) ? 'Tél. ' + U.esc((a && a.acheteur_telephone) || v.client_telephone) + '<br>' : ''}
+              ${((a && a.acheteur_email) || (v && v.client_email)) ? U.esc((a && a.acheteur_email) || v.client_email) : ''}
+            </div>
+          </div>
+        </div>
+        <div style="padding:12px 26px 0">
+          <div class="doc-label">Détails de l’acte</div>
+          <table class="doc-table" style="margin-top:2px"><tbody>
+            ${meta.map(r => `<tr><td style="width:42%;color:#7a8aa0;border-bottom:1px solid #f2f5f9">${U.esc(r[0])}</td>
+              <td style="border-bottom:1px solid #f2f5f9;font-weight:600">${U.esc(r[1])}</td></tr>`).join('')}
+          </tbody></table>
+        </div>
+        ${bloc('Désignation du véhicule', identVeh)}
+        ${bloc('Identité de l’acheteur', identAcq)}
+        <div style="padding:14px 26px 0;font-size:11px;line-height:1.65;color:#33465e">
+          <div class="doc-label" style="margin-bottom:5px">Objet de l’acte</div>
+          <p style="margin:0 0 8px">
+            Le vendeur, <strong>${U.esc(s.nom || 'SELEX GÉNÉRAL TRADING')}</strong>, déclare vendre et céder à l’acheteur,
+            qui accepte, <strong>${U.esc(txtVeh)}</strong>${chassis ? ` immatriculé sous le châssis n° <strong>${U.esc(chassis)}</strong>` : ''}
+            ${immat ? ` et portant l’immatriculation <strong>${U.esc(immat)}</strong>` : ''}, dans l’état où il se trouve,
+            libre de tout gage et de toute opposition connue à ce jour.
+          </p>
+          <p style="margin:0 0 8px">
+            Le prix de cession convenu est fixé à <strong>${U.money(prix, dev)}</strong>
+            (${U.esc(window.SELEX.montantEnLettres(prix, dev))})${paye > 0
+              ? `, dont <strong>${U.money(paye, dev)}</strong> déjà réglés${reste > 0.01 ? ` et <strong>${U.money(reste, dev)}</strong> restant à payer` : ', soit la totalité du prix'}`
+              : ''}.
+            ${(a && a.mode_reglement) ? `Le règlement est effectué par ${U.esc(String(a.mode_reglement).toLowerCase())}.` : ''}
+          </p>
+          <p style="margin:0 0 8px">
+            L’acheteur déclare avoir examiné le véhicule, en connaître l’état et le prendre en charge à compter de la date de
+            la présente. Les documents de bord (carte grise, certificat de conformité, facture) lui sont remis avec les clés.
+          </p>
+          <p style="margin:0">
+            Le transfert de propriété et des risques s’opère à la remise du véhicule. Les formalités d’immatriculation
+            incombent à l’acheteur ; le vendeur s’engage à fournir les pièces nécessaires à leur accomplissement.
+          </p>
+        </div>
+        ${(a && a.notes) ? `<div class="doc-notes"><h4>Observations</h4>${U.esc(a.notes)}</div>` : ''}
+        <div class="doc-signs">
+          <div class="doc-sign"><strong>L’acheteur</strong>Lu et approuvé — date et signature</div>
+          ${signataire('Le Vendeur — La Direction')}
+        </div>
+        ${piedDoc('acte')}`;
     }
   };
 
