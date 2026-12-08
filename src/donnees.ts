@@ -18,7 +18,11 @@ export const TABLES_AUTORISEES = [
   'transactions',
   'parametres',
   'visas',
-  'actes_vente'
+  'actes_vente',
+  'employes',
+  'rh_documents',
+  'finances',
+  'finances_ops'
 ] as const
 
 export type NomTable = (typeof TABLES_AUTORISEES)[number]
@@ -36,7 +40,14 @@ function versLigne(brut: { id: string; data: string; created_at: number; updated
   } catch {
     parse = {}
   }
-  return { ...parse, id: brut.id } as Ligne
+  /* created_at est renvoyé au client : plusieurs opérations du même jour
+     doivent pouvoir être ordonnées (soldes des relevés, journal). Le champ
+     du document prime s'il existe, sinon on reprend l'horodatage en base. */
+  return {
+    ...parse,
+    id: brut.id,
+    created_at: (parse as { created_at?: unknown }).created_at ?? brut.created_at
+  } as Ligne
 }
 
 const COLONNES_INDEXEES = new Set(['id', 'created_at', 'updated_at'])

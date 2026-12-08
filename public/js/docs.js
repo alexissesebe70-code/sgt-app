@@ -1070,6 +1070,7 @@
 
       const identite = [
         ['Nom et prénom(s)', vp(d.employe_nom)],
+        ['Matricule', vp(d.matricule, 14)],
         ['Né(e) le', d.date_naissance ? U.dateLong(d.date_naissance) : vp('', 18)],
         ['Lieu de naissance', vp(d.lieu_naissance, 18)],
         ['Nationalité', vp(d.nationalite, 14)],
@@ -1301,6 +1302,137 @@
           ${signataire(d.signature_role || 'Le Service du Personnel')}
         </div>
         ${piedDoc('attestation')}`;
+    },
+
+    /* =========================================================
+       RELEVÉ DE COMPTE — compte SGT (épargne ou bancaire)
+       ---------------------------------------------------------
+       Chaque opération porte un débit (retrait) ou un crédit
+       (dépôt) ; le solde est cumulé ligne par ligne, dans l'ordre
+       chronologique, pour finir sur le solde actuel du compte.
+       ========================================================= */
+    releveCompte(c, ops, opts) {
+      opts = opts || {};
+      const s = Settings.current;
+      const dev = (c && c.devise) || s.devise || 'USD';
+
+      /* Ordre chronologique : un relevé se lit du plus ancien au plus récent.
+         À date égale, l'ordre de saisie départage (created_at). */
+      const lignes = (ops || []).slice().sort((a, b) => {
+        const da = String(a.date || ''), db = String(b.date || '');
+        if (da !== db) return da.localeCompare(db);
+        return String(a.created_at || '').localeCompare(String(b.created_at || ''));
+      });
+
+      /* Solde d'ouverture : ce que le compte portait avant la première ligne
+         imprimée. Sur un relevé complet, c'est le solde initial du compte. */
+      const filtre = opts.debut || opts.fin;
+      let ouverture = U.n(c && c.solde_initial);
+      if (filtre) {
+        ouverture = U.n(c && c.solde_initial);
+        lignes.forEach(o => { if ((opts.debut && String(o.date) < opts.debut) || (opts.fin && String(o.date) > opts.fin)) ouverture += U.n(o.credit) - U.n(o.debit); });
+      }
+
+      let courant = ouverture;
+      const rows = lignes.map((o, i) => {
+        const credit = U.n(o.credit);
+        const debit = U.n(o.debit);
+        courant += credit - debit;
+        return `<tr>
+          <td style="width:20px;color:#8b9ab0">${i + 1}</td>
+          <td class="nowrap" style="width:58px">${U.date(o.date)}</td>
+          <td>
+            <div>${U.esc(o.libelle || o.motif || '—')}</div>
+            ${o.motif && o.motif !== o.libelle ? `<div style="color:#7a8aa0;font-size:9.3px;margin-top:2px">Motif : ${U.esc(o.motif)}</div>` : ''}
+            ${o.reference ? `<div style="color:#9fb2c8;font-size:9px;margin-top:1px">Réf. ${U.esc(o.reference)}</div>` : ''}
+          </td>
+          <td class="r" style="color:#0f7a52;font-weight:700">${credit ? U.fmt(credit) : ''}</td>
+          <td class="r" style="color:#b0242d;font-weight:700">${debit ? U.fmt(debit) : ''}</td>
+          <td class="r"><strong>${U.fmt(courant)}</strong></td>
+        </tr>`;
+      }).join('');
+
+      const totC = lignes.reduce((x, o) => x + U.n(o.credit), 0);
+      const totD = lignes.reduce((x, o) => x + U.n(o.debit), 0);
+      const soldeFinal = courant;
+      const banque = (c && c.banque) || '';
+
+      const meta = [
+        ['Type de compte', (c && c.type) || 'Compte Épargne SGT'],
+        ['Banque', banque || '—'],
+        ['N° de compte', (c && c.numero_compte) || '—'],
+        ['Devise', dev],
+        ['Période', opts.debut || opts.fin
+          ? (opts.debut ? U.date(opts.debut) : '…') + ' → ' + (opts.fin ? U.date(opts.fin) : '…')
+          : 'Toutes les opérations'],
+        ['Édité le', U.dateLong(U.today())]
+      ];
+
+      return `
+        ${enteteDoc('RELEVÉ DE COMPTE', (c && c.numero) || '—',
+          `<div style="font-size:9px;color:#9fb2c8;margin-top:5px;letter-spacing:.1em">${U.esc(String((c && c.type) || 'COMPTE ÉPARGNE SGT').toUpperCase())}</div>`)}
+        <div class="doc-parties">
+          <div class="doc-party">
+            <div class="doc-label">Titulaire</div>
+            <div class="pname">${U.esc(s.nom || 'SELEX GÉNÉRAL TRADING')}</div>
+            <div class="pdet">
+              ${banque ? U.esc(banque) + '<br>' : ''}
+              ${(c && c.numero_compte) ? 'Compte n° ' + U.esc(c.numero_compte) + '<br>' : ''}
+              ${U.esc((c && c.type) || 'Compte Épargne SGT')}
+            </div>
+          </div>
+          <div class="doc-party meta">
+            <div class="doc-label">Détails du compte</div>
+            ${meta.map(r => `<div class="doc-meta-row"><span>${U.esc(r[0])}</span><span>${U.esc(r[1])}</span></div>`).join('')}
+          </div>
+        </div>
+        <div class="doc-table-wrap">
+          <table class="doc-table">
+            <thead><tr>
+              <th style="width:20px">#</th>
+              <th style="width:58px">Date</th>
+              <th>Opération / motif</th>
+              <th class="r" style="width:76px">Débit</th>
+              <th class="r" style="width:76px">Crédit</th>
+              <th class="r" style="width:82px">Solde</th>
+            </tr></thead>
+            <tbody>
+              <tr style="background:#f8fafc">
+                <td colspan="5" style="font-weight:700;color:#54657d">Solde à reporter${opts.debut ? ' au ' + U.date(opts.debut) : ''}</td>
+                <td class="r" style="font-weight:800">${U.fmt(ouverture)}</td>
+              </tr>
+              ${rows || `<tr><td colspan="6" style="color:#8b9ab0">Aucune opération sur la période</td></tr>`}
+              <tr style="background:#f8fafc">
+                <td colspan="3" style="font-weight:800">TOTAUX (${lignes.length} opération${lignes.length > 1 ? 's' : ''})</td>
+                <td class="r" style="font-weight:800;color:#b0242d">${U.fmt(totD)}</td>
+                <td class="r" style="font-weight:800;color:#0f7a52">${U.fmt(totC)}</td>
+                <td class="r" style="font-weight:800">${U.fmt(soldeFinal)}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="doc-totals-zone">
+          <div class="doc-words">
+            <strong>Solde du compte arrêté à</strong>
+            ${U.esc(window.SELEX.montantEnLettres(soldeFinal, dev))}
+          </div>
+          <div class="doc-totals">
+            <div class="dt"><span>Solde de départ</span><span>${U.fmt(ouverture)} ${U.deviseSym(dev)}</span></div>
+            <div class="dt paid"><span>Total des dépôts (crédit)</span><span>+ ${U.fmt(totC)} ${U.deviseSym(dev)}</span></div>
+            <div class="dt" style="color:#b0242d"><span>Total des retraits (débit)</span><span>− ${U.fmt(totD)} ${U.deviseSym(dev)}</span></div>
+            <div class="dt net"><span>SOLDE ACTUEL</span><span>${U.fmt(soldeFinal)} ${U.deviseSym(dev)}</span></div>
+          </div>
+        </div>
+        <div class="doc-notes">
+          <h4>Mention</h4>
+          Relevé établi à partir des opérations enregistrées dans l’application ${U.esc(s.nom || 'SELEX GÉNÉRAL TRADING')}.
+          Les montants sont exprimés en ${U.esc(dev)}. Prière de signaler toute anomalie dans les quinze jours.
+        </div>
+        <div class="doc-signs">
+          <div class="doc-sign"><strong>Vérifié par</strong>Nom, date et signature</div>
+          ${signataire('La Direction')}
+        </div>
+        ${piedDoc('finance')}`;
     }
   };
 

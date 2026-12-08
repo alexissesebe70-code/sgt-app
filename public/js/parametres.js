@@ -160,8 +160,9 @@
                   <strong>Vider toutes les données</strong>
                   <p class="hint" style="margin-top:3px">
                     Efface clients, factures, paiements, commandes, livraisons, dossiers véhicules,
-                    conteneurs, visas, actes de vente et écritures comptables. Les paramètres de
-                    l’entreprise sont conservés.
+                    conteneurs, visas, actes de vente, écritures comptables, fiches du personnel et
+                    documents RH archivés. Les paramètres de l’entreprise et les comptes utilisateurs
+                    sont conservés.
                   </p>
                 </div>
                 <button class="btn btn-danger btn-sm" type="button" id="btnPurge">

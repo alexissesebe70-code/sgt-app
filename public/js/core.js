@@ -388,6 +388,7 @@
     { key: 'acte', label: 'Actes de vente de véhicules', court: 'Actes de vente' },
     { key: 'travail', label: 'Contrats de travail', court: 'Contrats' },
     { key: 'attestation', label: 'Attestations de service et de congé', court: 'Attestations' },
+    { key: 'finance', label: 'Relevés de compte SGT', court: 'Relevés SGT' },
     { key: 'journal', label: 'Journal comptable', court: 'Journal' }
   ];
 
@@ -679,6 +680,7 @@
     { href: 'actes.html', key: 'actes', label: 'Actes de vente', icon: 'fa-file-contract' },
     { href: 'conteneurs.html', key: 'conteneurs', label: 'Conteneurs', icon: 'fa-ship' },
     { href: 'comptabilite.html', key: 'comptabilite', label: 'Comptabilité', icon: 'fa-scale-balanced' },
+    { href: 'finances.html', key: 'finances', label: 'Finances SGT', icon: 'fa-piggy-bank' },
     { group: 'Administration' },
     { href: 'ressources-humaines.html', key: 'rh', label: 'Ressources humaines', icon: 'fa-users-gear' },
     { href: 'parametres.html', key: 'parametres', label: 'Paramètres', icon: 'fa-gear' }
