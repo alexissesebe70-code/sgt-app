@@ -22,7 +22,8 @@ export const TABLES_AUTORISEES = [
   'employes',
   'rh_documents',
   'finances',
-  'finances_ops'
+  'finances_ops',
+  'banques'
 ] as const
 
 export type NomTable = (typeof TABLES_AUTORISEES)[number]

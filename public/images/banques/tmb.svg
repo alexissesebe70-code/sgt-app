@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" width="96" height="96" role="img">
+<rect width="96" height="96" rx="18" fill="#d1232a"/>
+
+  <text x="48" y="52" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="25" font-weight="800" fill="#ffffff" letter-spacing="1.2">TMB</text>
+  <path d="M22 62 q26 14 52 0" stroke="#ffffff" stroke-width="5" fill="none" stroke-linecap="round"/>
+  <text x="48" y="84" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="6.4" font-weight="700" fill="#ffe0e1" letter-spacing="0.35">TRUST MERCHANT BANK</text>
+
+</svg>

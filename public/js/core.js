@@ -37,36 +37,36 @@
      Liste de saisie rapide : elle ne limite rien, un nom libre reste toujours possible.
      Le champ « code » correspond au code établissement utilisé dans les relevés. */
   const BANQUES = [
-    { nom: 'EQUITY BCDC', code: 'BCDC', sigle: 'EQUITY', couleur: '#0f6b3f', type: 'Banque' },
-    { nom: 'RAWBANK', code: 'RAW', sigle: 'RAW', couleur: '#8c1220', type: 'Banque' },
-    { nom: 'TMB — Trust Merchant Bank', code: 'TMB', sigle: 'TMB', couleur: '#d1232a', type: 'Banque' },
-    { nom: 'FBNBank RDC', code: 'FBN', sigle: 'FBN', couleur: '#12325c', type: 'Banque' },
-    { nom: 'Stanbic Bank Congo', code: 'STB', sigle: 'STB', couleur: '#00539b', type: 'Banque' },
-    { nom: 'Standard Bank RDC', code: 'STD', sigle: 'STD', couleur: '#1560bd', type: 'Banque' },
-    { nom: 'Ecobank RDC', code: 'ECO', sigle: 'ECO', couleur: '#00a0af', type: 'Banque' },
-    { nom: 'UBA RDC — United Bank for Africa', code: 'UBA', sigle: 'UBA', couleur: '#e4002b', type: 'Banque' },
-    { nom: 'Access Bank RDC', code: 'ACC', sigle: 'ACC', couleur: '#e07b00', type: 'Banque' },
-    { nom: 'Citibank RDC', code: 'CIT', sigle: 'CITI', couleur: '#003b70', type: 'Banque' },
-    { nom: 'SofiBanque', code: 'SOF', sigle: 'SOF', couleur: '#6b4f9e', type: 'Banque' },
-    { nom: 'BIAC — Banque Internationale pour l’Afrique au Congo', code: 'BIA', sigle: 'BIAC', couleur: '#0d6b4f', type: 'Banque' },
-    { nom: 'Afriland First Bank RDC', code: 'AFR', sigle: 'AFR', couleur: '#115c2e', type: 'Banque' },
-    { nom: 'Bank of Africa RDC — BOA', code: 'BOA', sigle: 'BOA', couleur: '#a01b2b', type: 'Banque' },
-    { nom: 'Illicocash Bank', code: 'ILC', sigle: 'ILC', couleur: '#c68a00', type: 'Banque' },
-    { nom: 'Keystone Bank RDC', code: 'KEY', sigle: 'KEY', couleur: '#1f4e79', type: 'Banque' },
-    { nom: 'Vista Bank RDC', code: 'VIS', sigle: 'VISTA', couleur: '#0e7490', type: 'Banque' },
-    { nom: 'FirstBank RDC', code: 'FBK', sigle: 'FIRST', couleur: '#0b2e59', type: 'Banque' },
-    { nom: 'Banque Commerciale du Congo (ancien)', code: 'BCC', sigle: 'BCC', couleur: '#5c6b7a', type: 'Banque' },
-    { nom: 'Banque Centrale du Congo', code: 'BCC-CDC', sigle: 'CDC', couleur: '#2c4a6b', type: 'Banque' },
-    { nom: 'Coopec / COOPEC', code: 'CPC', sigle: 'CPC', couleur: '#2f7d4f', type: 'Microfinance' },
-    { nom: 'Hope Microfinance', code: 'HMF', sigle: 'HOPE', couleur: '#7a3f9e', type: 'Microfinance' },
-    { nom: 'Microfinance Tujenge', code: 'TUJ', sigle: 'TUJ', couleur: '#b45309', type: 'Microfinance' },
-    { nom: 'Hearts & Hands Microfinance', code: 'HHM', sigle: 'H&H', couleur: '#9d174d', type: 'Microfinance' },
-    { nom: 'Vision Fund RDC', code: 'VFR', sigle: 'VFR', couleur: '#0f5f7a', type: 'Microfinance' },
-    { nom: 'Finca RDC', code: 'FIN', sigle: 'FINCA', couleur: '#166534', type: 'Microfinance' },
-    { nom: 'Microcred RDC', code: 'MCR', sigle: 'MCR', couleur: '#c2410c', type: 'Microfinance' },
-    { nom: 'Micro Finance MBM', code: 'MBM', sigle: 'MBM', couleur: '#475569', type: 'Microfinance' },
-    { nom: 'SIDI Microfinance', code: 'SID', sigle: 'SIDI', couleur: '#7c2d12', type: 'Microfinance' },
-    { nom: 'Autre banque (préciser)', code: '', sigle: '?', couleur: '#64748b', type: 'Banque' },
+    { nom: 'EQUITY BCDC', code: 'BCDC', sigle: 'EQUITY', couleur: '#0f6b3f', type: 'Banque', logo: 'images/banques/equity-bcdc.svg' },
+    { nom: 'RAWBANK', code: 'RAW', sigle: 'RAW', couleur: '#8c1220', type: 'Banque', logo: 'images/banques/rawbank.svg' },
+    { nom: 'TMB — Trust Merchant Bank', code: 'TMB', sigle: 'TMB', couleur: '#d1232a', type: 'Banque', logo: 'images/banques/tmb.svg' },
+    { nom: 'FBNBank RDC', code: 'FBN', sigle: 'FBN', couleur: '#12325c', type: 'Banque', logo: 'images/banques/fbnbank.svg' },
+    { nom: 'Stanbic Bank Congo', code: 'STB', sigle: 'STB', couleur: '#00539b', type: 'Banque', logo: 'images/banques/stanbic.svg' },
+    { nom: 'Standard Bank RDC', code: 'STD', sigle: 'STD', couleur: '#1560bd', type: 'Banque', logo: 'images/banques/standard-bank.svg' },
+    { nom: 'Ecobank RDC', code: 'ECO', sigle: 'ECO', couleur: '#00a0af', type: 'Banque', logo: 'images/banques/ecobank.svg' },
+    { nom: 'UBA RDC — United Bank for Africa', code: 'UBA', sigle: 'UBA', couleur: '#e4002b', type: 'Banque', logo: 'images/banques/uba.svg' },
+    { nom: 'Access Bank RDC', code: 'ACC', sigle: 'ACC', couleur: '#e07b00', type: 'Banque', logo: 'images/banques/access-bank.svg' },
+    { nom: 'Citibank RDC', code: 'CIT', sigle: 'CITI', couleur: '#003b70', type: 'Banque', logo: 'images/banques/citibank.svg' },
+    { nom: 'SofiBanque', code: 'SOF', sigle: 'SOF', couleur: '#6b4f9e', type: 'Banque', logo: 'images/banques/sofibanque.svg' },
+    { nom: 'BIAC — Banque Internationale pour l’Afrique au Congo', code: 'BIA', sigle: 'BIAC', couleur: '#0d6b4f', type: 'Banque', logo: 'images/banques/biac.svg' },
+    { nom: 'Afriland First Bank RDC', code: 'AFR', sigle: 'AFR', couleur: '#115c2e', type: 'Banque', logo: 'images/banques/afriland.svg' },
+    { nom: 'Bank of Africa RDC — BOA', code: 'BOA', sigle: 'BOA', couleur: '#a01b2b', type: 'Banque', logo: 'images/banques/bank-of-africa.svg' },
+    { nom: 'Illicocash Bank', code: 'ILC', sigle: 'ILC', couleur: '#c68a00', type: 'Banque', logo: 'images/banques/illicocash.svg' },
+    { nom: 'Keystone Bank RDC', code: 'KEY', sigle: 'KEY', couleur: '#1f4e79', type: 'Banque', logo: 'images/banques/keystone.svg' },
+    { nom: 'Vista Bank RDC', code: 'VIS', sigle: 'VISTA', couleur: '#0e7490', type: 'Banque', logo: 'images/banques/vista-bank.svg' },
+    { nom: 'FirstBank RDC', code: 'FBK', sigle: 'FIRST', couleur: '#0b2e59', type: 'Banque', logo: 'images/banques/firstbank.svg' },
+    { nom: 'Banque Commerciale du Congo (ancien)', code: 'BCC', sigle: 'BCC', couleur: '#5c6b7a', type: 'Banque', logo: 'images/banques/bcc.svg' },
+    { nom: 'Banque Centrale du Congo', code: 'BCC-CDC', sigle: 'CDC', couleur: '#2c4a6b', type: 'Banque', logo: 'images/banques/bcc-cdc.svg' },
+    { nom: 'Coopec / COOPEC', code: 'CPC', sigle: 'CPC', couleur: '#2f7d4f', type: 'Microfinance', logo: 'images/banques/coopec.svg' },
+    { nom: 'Hope Microfinance', code: 'HMF', sigle: 'HOPE', couleur: '#7a3f9e', type: 'Microfinance', logo: 'images/banques/hope.svg' },
+    { nom: 'Microfinance Tujenge', code: 'TUJ', sigle: 'TUJ', couleur: '#b45309', type: 'Microfinance', logo: 'images/banques/tujenge.svg' },
+    { nom: 'Hearts & Hands Microfinance', code: 'HHM', sigle: 'H&H', couleur: '#9d174d', type: 'Microfinance', logo: 'images/banques/hearts-hands.svg' },
+    { nom: 'Vision Fund RDC', code: 'VFR', sigle: 'VFR', couleur: '#0f5f7a', type: 'Microfinance', logo: 'images/banques/vision-fund.svg' },
+    { nom: 'Finca RDC', code: 'FIN', sigle: 'FINCA', couleur: '#166534', type: 'Microfinance', logo: 'images/banques/finca.svg' },
+    { nom: 'Microcred RDC', code: 'MCR', sigle: 'MCR', couleur: '#c2410c', type: 'Microfinance', logo: 'images/banques/microcred.svg' },
+    { nom: 'Micro Finance MBM', code: 'MBM', sigle: 'MBM', couleur: '#475569', type: 'Microfinance', logo: 'images/banques/mbm.svg' },
+    { nom: 'SIDI Microfinance', code: 'SID', sigle: 'SIDI', couleur: '#7c2d12', type: 'Microfinance', logo: 'images/banques/sidi.svg' },
+    { nom: 'Autre banque (préciser)', code: '', sigle: '?', couleur: '#64748b', type: 'Banque', logo: 'images/banques/autre-banque.svg' },
     { nom: 'Autre microfinance (préciser)', code: '', sigle: '?', couleur: '#64748b', type: 'Microfinance' }
   ];
 
@@ -83,26 +83,54 @@
   const Banque = {
     liste: BANQUES,
 
+    /* Banques ajoutées depuis l'application (table `banques`).
+       Elles se comportent exactement comme celles du référentiel. */
+    perso: [],
+
+    toutes() { return BANQUES.concat(Banque.perso) },
+
+    /* Charge les banques créées par l'utilisateur. Appelée par
+       Settings.load(), donc disponible sur toutes les pages. */
+    async charger() {
+      try {
+        const rows = await DB.all('banques');
+        /* Un même nom ne doit apparaître qu'une fois, même si la fiche
+           a été enregistrée deux fois (double clic, ancien essai). */
+        const vues = new Set();
+        Banque.perso = (rows || []).filter(b => {
+          if (!b || !b.nom) return false;
+          const cle = sansAccent(b.nom);
+          if (vues.has(cle)) return false;
+          vues.add(cle);
+          return true;
+        });
+      } catch (e) {
+        Banque.perso = [];
+      }
+      return Banque.perso;
+    },
+
     /* Retrouve une banque à partir d'un nom saisi ou enregistré. Le nom
        peut venir d'une ancienne saisie libre : on accepte le sigle seul
        (« TMB ») comme une portion du nom complet. */
     trouver(nom) {
       const n = sansAccent(nom);
       if (!n) return null;
-      let b = BANQUES.find(x => sansAccent(x.nom) === n);
+      const toutes = Banque.toutes();
+      let b = toutes.find(x => sansAccent(x.nom) === n);
       if (b) return b;
-      b = BANQUES.find(x => x.code && sansAccent(x.code) === n);
+      b = toutes.find(x => x.code && sansAccent(x.code) === n);
       if (b) return b;
-      b = BANQUES.find(x => x.sigle && sansAccent(x.sigle) === n);
+      b = toutes.find(x => x.sigle && sansAccent(x.sigle) === n);
       if (b) return b;
       /* Portion significative : « equity », « rawbank », « tmb »… */
       if (n.length >= 3) {
-        b = BANQUES.find(x => sansAccent(x.code) && n.includes(sansAccent(x.code))
+        b = toutes.find(x => sansAccent(x.code) && n.includes(sansAccent(x.code))
           && sansAccent(x.code).length >= 3);
         if (b) return b;
-        b = BANQUES.find(x => sansAccent(x.nom).startsWith(n) && n.length >= 4);
+        b = toutes.find(x => sansAccent(x.nom).startsWith(n) && n.length >= 4);
         if (b) return b;
-        b = BANQUES.find(x => sansAccent(x.nom).includes(n) && n.length >= 5);
+        b = toutes.find(x => sansAccent(x.nom).includes(n) && n.length >= 5);
       }
       return b || null;
     },
@@ -154,6 +182,59 @@
         + `<span class="bk-nom">${U.esc(t || 'Aucune banque')}</span></span>`;
     },
 
+    /* ================= Logo d'une nouvelle banque =================
+       Une banque créée depuis l'application reçoit aussitôt son propre
+       logo : un SVG autonome aux couleurs choisies, au même format que
+       les enseignes du référentiel. Il est enregistré en data-URI dans
+       la fiche de la banque, donc il la suit partout (journal, comptes,
+       relevés, PDF) sans aucun fichier à déposer sur le serveur. */
+    logoSvg(nom, opts) {
+      const o = opts || {};
+      const sigle = (o.sigle || Banque.sigle(nom) || 'BNQ').toUpperCase().slice(0, 5);
+      const fond = o.couleur || Banque.couleur(nom);
+      const sous = String(o.sous_titre || '').trim();
+      /* Taille du texte adaptée au nombre de caractères du sigle */
+      const taille = sigle.length <= 2 ? 42 : sigle.length === 3 ? 34 : sigle.length === 4 ? 27 : 22;
+      const base = sous ? 54 : 60;
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" width="96" height="96">`
+        + `<rect width="96" height="96" rx="18" fill="${fond}"/>`
+        + `<circle cx="48" cy="40" r="30" fill="#ffffff" opacity="0.1"/>`
+        + `<text x="48" y="${base}" text-anchor="middle" font-family="Arial,Helvetica,sans-serif"`
+        + ` font-size="${taille}" font-weight="800" fill="#ffffff" letter-spacing="0.8">${U.esc(sigle)}</text>`
+        + `<rect x="30" y="${base + 8}" width="36" height="4" rx="2" fill="#ffffff" opacity="0.6"/>`
+        + (sous ? `<text x="48" y="${base + 24}" text-anchor="middle" font-family="Arial,Helvetica,sans-serif"`
+          + ` font-size="6.6" font-weight="700" fill="#ffffff" opacity="0.85"`
+          + ` letter-spacing="0.5">${U.esc(sous.toUpperCase().slice(0, 22))}</text>` : '')
+        + `</svg>`;
+      return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+    },
+
+    /* Crée une banque : elle apparaît immédiatement dans toutes les
+       listes, avec son logo, sans redémarrage ni redéploiement. */
+    async creer(row) {
+      const nom = String((row && row.nom) || '').trim();
+      if (!nom) throw new Error('Le nom de la banque est obligatoire.');
+      if (Banque.trouver(nom)) throw new Error('Cette banque existe déjà.');
+      const fiche = {
+        id: U.uid(),
+        nom,
+        sigle: String(row.sigle || Banque.sigle(nom)).toUpperCase().slice(0, 5),
+        couleur: row.couleur || Banque.couleur(nom),
+        code: String(row.code || '').trim().toUpperCase().slice(0, 8),
+        type: row.type === 'Microfinance' ? 'Microfinance' : 'Banque',
+        sous_titre: String(row.sous_titre || '').trim(),
+        logo: row.logo || Banque.logoSvg(nom, row)
+      };
+      const enregistre = await DB.save('banques', fiche);
+      Banque.perso.push(enregistre || fiche);
+      return enregistre || fiche;
+    },
+
+    async supprimer(id) {
+      await DB.remove('banques', id);
+      Banque.perso = Banque.perso.filter(b => String(b.id) !== String(id));
+    },
+
     /* Sélecteur visuel : une grille d'écussons cliquables. La valeur
        choisie est déposée dans un champ caché (id `w_banque` par défaut),
        donc l'appelant lit `.value` exactement comme avec un <select>.
@@ -175,23 +256,35 @@
         + `<span class="bk-logo bk-md" style="--bk:#9aa7b6;background:#9aa7b6">—</span>`
         + `<span class="bk-card-nom">Aucune</span></button></div>`;
       groupes.forEach(g => {
-        const items = BANQUES.filter(b => b.type === g && b.code);
+        const items = Banque.toutes().filter(b => b.type === g);
         if (!items.length) return;
         html += `<div class="bk-pick-lbl">${g === 'Banque' ? 'Banques' : 'Institutions de microfinance'}</div>`
           + `<div class="bk-pick-grid">${items.map(carte).join('')}</div>`;
       });
+      if (o.creation !== false) {
+        html += `<div class="bk-pick-lbl">Ajouter</div><div class="bk-pick-grid">`
+          + `<button type="button" class="bk-card bk-card-new" data-bk-new="1" title="Créer une banque">`
+          + `<span class="bk-logo bk-md" style="--bk:#c9a227;background:#c9a227">+</span>`
+          + `<span class="bk-card-nom">Nouvelle banque</span></button></div>`;
+      }
       html += `</div>`;
       return html;
     },
 
-    /* Branche la grille : `sortie` est le champ caché (élément ou sélecteur). */
-    lier(root, sortie) {
+    /* Branche la grille : `sortie` est le champ caché (élément ou sélecteur).
+       `opts.rafraichir` est rappelé après la création d'une banque. */
+    lier(root, sortie, opts) {
+      const o = opts || {};
       const boite = typeof root === 'string' ? document.querySelector(root) : root;
       if (!boite) return;
       const cible = typeof sortie === 'string' ? boite.querySelector(sortie) : sortie;
       const cartes = Array.from(boite.querySelectorAll('.bk-card'));
       cartes.forEach(c => {
-        c.onclick = () => {
+        c.onclick = async () => {
+          if (c.dataset.bkNew) {
+            Banque.formulaireIntegre(boite, cible, o);
+            return;
+          }
           cartes.forEach(x => x.classList.toggle('on', x === c));
           if (cible) {
             cible.value = c.dataset.bk || '';
@@ -199,6 +292,117 @@
           }
         };
       });
+    },
+
+    /* Formulaire de création d'une banque, inséré DANS la grille.
+       Il ne remplace pas le formulaire du compte en cours : pas de
+       second modal, donc aucune saisie perdue. Le logo est dessiné à
+       la volée pendant la frappe, puis enregistré avec la banque. */
+    formulaireIntegre(boite, cible, opts) {
+      const o = opts || {};
+      const ancien = boite.querySelector('.bk-nouvelle');
+      if (ancien) ancien.remove();
+
+      const etat = { nom: '', sigle: '', code: '', couleur: '#12203a', sous_titre: '', type: 'Banque' };
+      const panneau = document.createElement('div');
+      panneau.className = 'bk-nouvelle';
+      panneau.innerHTML = `
+        <div class="bk-nouvelle-tete">
+          <i class="fa-solid fa-building-columns"></i>
+          <strong>Nouvelle banque</strong>
+          <button type="button" class="modal-close" data-nb-annuler aria-label="Fermer"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div class="form-grid" style="gap:8px">
+          <div class="field span-2"><label>Nom <span class="req">*</span></label>
+            <input type="text" data-nb="nom" placeholder="Ex. Banque Commerciale du Kivu"></div>
+          <div class="field"><label>Sigle</label>
+            <input type="text" data-nb="sigle" maxlength="5" placeholder="Auto"></div>
+          <div class="field"><label>Type</label>
+            <select data-nb="type">
+              <option value="Banque">Banque</option>
+              <option value="Microfinance">Microfinance</option>
+            </select></div>
+          <div class="field"><label>Couleur</label>
+            <input type="color" data-nb="couleur" value="#12203a" style="height:34px;padding:2px"></div>
+          <div class="field"><label>Mention sous le sigle</label>
+            <input type="text" data-nb="sous" maxlength="22" placeholder="Facultatif"></div>
+          <div class="span-2"><div class="bk-nouvelle-apercu" data-nb="apercu"></div></div>
+        </div>
+        <div class="bk-nouvelle-pied">
+          <button class="btn btn-sm" type="button" data-nb-annuler>Annuler</button>
+          <button class="btn btn-sm btn-gold" type="button" data-nb-creer>
+            <i class="fa-solid fa-plus"></i> Créer avec son logo</button>
+        </div>`;
+      boite.appendChild(panneau);
+      boite.scrollTop = boite.scrollHeight;
+
+      const q = s => panneau.querySelector(s);
+      const nomEl = q('[data-nb=nom]');
+      const sigleEl = q('[data-nb=sigle]');
+      const typeEl = q('[data-nb=type]');
+      const coulEl = q('[data-nb=couleur]');
+      const sousEl = q('[data-nb=sous]');
+      const apercu = q('[data-nb=apercu]');
+      let couleurChoisie = false;
+
+      const majApercu = () => {
+        etat.nom = nomEl.value.trim();
+        etat.sigle = sigleEl.value.trim();
+        etat.type = typeEl.value;
+        etat.couleur = coulEl.value;
+        etat.sous_titre = sousEl.value.trim();
+        if (!etat.nom) {
+          apercu.innerHTML = `<span class="bk-logo bk-md" style="--bk:${coulEl.value};background:${coulEl.value}">BNQ</span>`
+            + `<span class="hint" style="margin:0">Le logo apparaîtra ici dès le nom saisi.</span>`;
+          return;
+        }
+        const logo = Banque.logoSvg(etat.nom, etat);
+        apercu.innerHTML = `<span class="bk-logo bk-md bk-img" style="background:#fff">`
+          + `<img src="${logo}" alt="Aperçu du logo"></span>`
+          + `<div style="min-width:0"><div style="font-weight:700;color:#12203a;font-size:12px">${U.esc(etat.nom)}</div>`
+          + `<div class="hint" style="margin:0">Sigle ${U.esc((etat.sigle || Banque.sigle(etat.nom)).toUpperCase())}`
+          + `${etat.type === 'Microfinance' ? ' · microfinance' : ''}</div></div>`;
+      };
+
+      nomEl.oninput = () => {
+        /* La couleur suit le nom tant que l'utilisateur n'a pas choisi. */
+        if (!couleurChoisie && nomEl.value.trim()) {
+          const c = Banque.couleur(nomEl.value.trim());
+          if (c.charAt(0) === '#') coulEl.value = c;
+        }
+        majApercu();
+      };
+      [sigleEl, sousEl].forEach(el => { el.oninput = majApercu; });
+      [typeEl].forEach(el => { el.onchange = majApercu; });
+      coulEl.onchange = () => { couleurChoisie = true; majApercu(); };
+      majApercu();
+      setTimeout(() => nomEl.focus(), 60);
+
+      const fermer = () => panneau.remove();
+      panneau.querySelectorAll('[data-nb-annuler]').forEach(b => { b.onclick = fermer; });
+
+      q('[data-nb-creer]').onclick = async (ev) => {
+        const btn = ev.currentTarget;
+        btn.disabled = true;
+        try {
+          const creee = await Banque.creer(etat);
+          UI.toast('Banque « ' + creee.nom + ' » créée avec son logo');
+          fermer();
+          if (typeof o.rafraichir === 'function') { o.rafraichir(creee); return; }
+          /* Sans redessin par l'appelant : on reconstruit la grille ici. */
+          const hote = boite.parentElement;
+          if (hote) {
+            const neuf = document.createElement('div');
+            neuf.innerHTML = Banque.select(creee.nom);
+            boite.replaceWith(neuf.firstElementChild);
+            if (cible) cible.value = creee.nom;
+            Banque.lier(neuf.firstElementChild, cible, o);
+          }
+        } catch (err) {
+          UI.toast(err.message, 'err', 5200);
+          btn.disabled = false;
+        }
+      };
     }
   };
 
@@ -468,8 +672,12 @@
   const Settings = {
     current: Object.assign({}, SOCIETE_DEFAUT),
     async load(force) {
+      /* Les banques ajoutées par l'utilisateur sont chargées en même temps
+         que les paramètres : elles sont disponibles dès l'affichage. */
+      const chargerBanques = () => Banque.charger().catch(() => {});
       if (DEMO) {
         await loadDemo();
+        await chargerBanques();
         const row = (mem.data.parametres || [])[0];
         Settings.current = Object.assign({}, SOCIETE_DEFAUT, row || {});
         return Settings.current;
@@ -493,6 +701,9 @@
           if (cached) Settings.current = Object.assign({}, SOCIETE_DEFAUT, cached);
         } catch (e2) { }
       }
+      /* Les banques créées dans l'application doivent être disponibles
+         sur toutes les pages, pas seulement en démonstration. */
+      await chargerBanques();
       return Settings.current;
     },
     async save(data) {

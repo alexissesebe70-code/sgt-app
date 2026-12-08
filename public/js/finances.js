@@ -302,8 +302,27 @@
         <button class="btn btn-primary" data-act="ok"><i class="fa-solid fa-floppy-disk"></i> Enregistrer</button>`,
       onMount(b, close) {
         b.querySelector('[data-act=no]').onclick = close;
-        /* Grille d'écussons ↔ champ caché (et champ libre pour un autre nom) */
-        Banque.lier(b.querySelector('.bk-pick'), b.querySelector('#w_banque'));
+        /* Grille d'écussons ↔ champ caché (et champ libre pour un autre nom).
+           Après la création d'une banque, la grille est redessinée et la
+           nouvelle banque se retrouve sélectionnée avec son logo. */
+        const brancherGrille = (selection) => {
+          const boite = b.querySelector('.bk-pick');
+          if (!boite) return;
+          Banque.lier(boite, b.querySelector('#w_banque'), {
+            rafraichir(creee) {
+              const hote = b.querySelector('.bk-pick');
+              if (!hote) return;
+              const neuf = document.createElement('div');
+              neuf.innerHTML = Banque.select(creee ? creee.nom : (selection || ''));
+              hote.replaceWith(neuf.firstElementChild);
+              b.querySelector('#w_banque').value = creee ? creee.nom : (selection || '');
+              const libre = b.querySelector('#w_banque_libre');
+              if (libre) libre.value = '';
+              brancherGrille(creee ? creee.nom : (selection || ''));
+            }
+          });
+        };
+        brancherGrille(e.banque || '');
         const libres = b.querySelector('#w_banque_libre');
         if (libres) libres.oninput = () => {
           if (!libres.value.trim()) return;

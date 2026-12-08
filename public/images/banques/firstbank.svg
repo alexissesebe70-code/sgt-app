@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" width="96" height="96" role="img">
+<rect width="96" height="96" rx="18" fill="#0b2e59"/>
+
+  <path d="M26 76 V24 h40 v12 H40 v12 h20 v12 H40 v16 z" fill="#ffffff"/>
+  <circle cx="72" cy="30" r="8" fill="#e0eaff" opacity="0.7"/>
+  <text x="48" y="91" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="7.4" font-weight="700" fill="#dbe6f6" letter-spacing="0.9">FIRSTBANK</text>
+
+</svg>
