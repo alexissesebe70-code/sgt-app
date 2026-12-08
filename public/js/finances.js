@@ -7,9 +7,11 @@
    ========================================================= */
 (function () {
   'use strict';
-  const { U, DB, UI, Shell, Settings, DOC, apercu, nomFichier, Partage } = window.SELEX;
+  const { U, DB, UI, Shell, Settings, DOC, apercu, nomFichier, Partage, Banque } = window.SELEX;
 
   const MOTIFS_DEPOT = ['Versement en espèces', 'Virement reçu', 'Encaissement client',
+    'Vente marchandises', 'Vente véhicule', 'Vente journalière',
+    'Commission Dubaï', 'Commission Chine', 'Autres commissions',
     'Remboursement', 'Apport', 'Transfert interne', 'Autre'];
   const MOTIFS_RETRAIT = ['Retrait en espèces', 'Virement émis', 'Paiement fournisseur',
     'Frais bancaires', 'Salaires', 'Transfert interne', 'Autre'];
@@ -29,6 +31,11 @@
 
   const nomCompte = c => String((c && c.libelle) || (c && c.type) || 'Compte');
   const banqueDe = c => String((c && c.banque) || '').trim();
+
+  /* Écusson de la banque du compte ; un tiret neutre si le compte est interne. */
+  const ecusson = (nom, taille) => nom
+    ? Banque.badge(nom, taille || 'md')
+    : '<span class="bk-logo bk-' + (taille || 'md') + '" style="background:#9aa7b6;--bk:#9aa7b6">—</span>';
 
   /* ---------------- Démarrage ---------------- */
 
@@ -103,7 +110,9 @@
         <div class="kpi k-green"><div class="kpi-top"><div class="kpi-icon"><i class="fa-solid fa-arrow-down-to-bracket"></i></div>
           <div class="kpi-label">Solde du compte</div></div>
           <div class="kpi-value">${U.fmt(s, 0)} <small>${U.deviseSym(c.devise || dev)}</small></div>
-          <div class="kpi-foot">${U.esc(nomCompte(c))}${banqueDe(c) ? ' · ' + U.esc(banqueDe(c)) : ''}</div></div>
+          <div class="kpi-foot">${banqueDe(c)
+            ? `<span class="bk-ligne">${ecusson(banqueDe(c), 'sm')}<span class="bk-nom">${U.esc(banqueDe(c))}</span></span>`
+            : U.esc(nomCompte(c))}</div></div>
 
         <div class="kpi k-blue"><div class="kpi-top"><div class="kpi-icon"><i class="fa-solid fa-plus"></i></div>
           <div class="kpi-label">Total des dépôts</div></div>
@@ -117,11 +126,14 @@
       </div>
 
       <div class="filter-bar">
-        <select id="fCompte" style="min-width:240px">
-          ${state.comptes.map(x => `<option value="${U.esc(x.id)}"${String(x.id) === String(c.id) ? ' selected' : ''}>
-            ${U.esc(nomCompte(x))}${banqueDe(x) ? ' — ' + U.esc(banqueDe(x)) : ''} · ${U.fmt(solde(x.id), 0)} ${U.deviseSym(x.devise || dev)}
-          </option>`).join('')}
-        </select>
+        <span class="bk-ligne" style="gap:9px">
+          ${ecusson(banqueDe(c), 'md')}
+          <select id="fCompte" style="min-width:240px">
+            ${state.comptes.map(x => `<option value="${U.esc(x.id)}"${String(x.id) === String(c.id) ? ' selected' : ''}>
+              ${U.esc(nomCompte(x))}${banqueDe(x) ? ' — ' + U.esc(banqueDe(x)) : ''} · ${U.fmt(solde(x.id), 0)} ${U.deviseSym(x.devise || dev)}
+            </option>`).join('')}
+          </select>
+        </span>
         <div class="search"><i class="fa-solid fa-magnifying-glass"></i>
           <input type="search" id="q" placeholder="Rechercher un motif, une référence…" value="${U.esc(state.q)}"></div>
         <div style="margin-left:auto;display:flex;gap:8px;flex-wrap:wrap">
@@ -134,8 +146,11 @@
 
       <div class="card">
         <div class="card-head">
-          <div class="card-title">${U.esc(nomCompte(c))}
-            <small>${[banqueDe(c), c.numero_compte, c.type].filter(Boolean).map(U.esc).join(' · ') || 'Aucune précision'}</small></div>
+          <span class="bk-ligne" style="gap:11px;flex:1 1 auto">
+            ${ecusson(banqueDe(c), 'lg')}
+            <div class="card-title" style="margin:0">${U.esc(nomCompte(c))}
+              <small>${[banqueDe(c), c.numero_compte, c.type].filter(Boolean).map(U.esc).join(' · ') || 'Aucune précision'}</small></div>
+          </span>
           <div class="spacer"></div>
           <span class="badge ${s >= 0 ? 'b-obtenu' : 'b-refuse'}">${U.fmt(s, 0)} ${U.deviseSym(c.devise || dev)}</span>
         </div>
@@ -244,9 +259,10 @@
       type: 'Compte Épargne SGT', devise: Settings.current.devise || 'USD', solde_initial: 0
     }, c || {});
 
-    const optBanques = BANQUES.map(b => `<option value="${U.esc(b.nom)}"${e.banque === b.nom ? ' selected' : ''}>${U.esc(b.nom)}</option>`).join('');
     const banqueLibre = e.banque && !BANQUES.some(b => b.nom === e.banque);
-
+    /* La grille d'écussons remplace la liste déroulante : la valeur choisie
+       est écrite dans le champ caché #w_banque, lu plus bas à l'enregistrement. */
+    const grilleBanques = Banque.select(e.banque || '');
     UI.modal({
       size: 'lg',
       title: isNew ? 'Nouveau compte' : 'Compte ' + nomCompte(e),
@@ -262,12 +278,9 @@
 
           <div class="section-label span-2">Banque</div>
           <div class="field span-2"><label>Banque / institution</label>
-            <select id="w_banque">
-              <option value="">— Aucune (compte interne) —</option>
-              ${banqueLibre ? `<option value="${U.esc(e.banque)}" selected>${U.esc(e.banque)}</option>` : ''}
-              ${optBanques}
-            </select>
-            <span class="hint">La liste reprend les banques et microfinances de l’application.</span></div>
+            <input type="hidden" id="w_banque" value="${U.esc(e.banque || '')}">
+            ${grilleBanques}
+            <span class="hint">Cliquez sur l’écusson de la banque. « Aucune » pour un compte interne (caisse, épargne SGT non bancarisée).</span></div>
           <div class="field span-2"><label>Autre banque (si absente de la liste)</label>
             <input type="text" id="w_banque_libre" value="${banqueLibre ? U.esc(e.banque) : ''}" placeholder="Écrivez le nom exact de la banque"></div>
           <div class="field"><label>N° de compte</label>
@@ -289,6 +302,14 @@
         <button class="btn btn-primary" data-act="ok"><i class="fa-solid fa-floppy-disk"></i> Enregistrer</button>`,
       onMount(b, close) {
         b.querySelector('[data-act=no]').onclick = close;
+        /* Grille d'écussons ↔ champ caché (et champ libre pour un autre nom) */
+        Banque.lier(b.querySelector('.bk-pick'), b.querySelector('#w_banque'));
+        const libres = b.querySelector('#w_banque_libre');
+        if (libres) libres.oninput = () => {
+          if (!libres.value.trim()) return;
+          b.querySelectorAll('.bk-card').forEach(x => x.classList.remove('on'));
+          b.querySelector('#w_banque').value = '';
+        };
         const del = b.querySelector('[data-act=del]');
         if (del) del.onclick = async () => {
           close();

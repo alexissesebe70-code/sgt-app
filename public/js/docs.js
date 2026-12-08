@@ -1376,7 +1376,9 @@
             <div class="doc-label">Titulaire</div>
             <div class="pname">${U.esc(s.nom || 'SELEX GÉNÉRAL TRADING')}</div>
             <div class="pdet">
-              ${banque ? U.esc(banque) + '<br>' : ''}
+              ${banque ? `<span style="display:inline-flex;align-items:center;gap:6px;margin-bottom:2px">`
+                + window.SELEX.Banque.badge(banque, 'sm')
+                + `<span>${U.esc(banque)}</span></span><br>` : ''}
               ${(c && c.numero_compte) ? 'Compte n° ' + U.esc(c.numero_compte) + '<br>' : ''}
               ${U.esc((c && c.type) || 'Compte Épargne SGT')}
             </div>

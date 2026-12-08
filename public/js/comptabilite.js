@@ -5,6 +5,7 @@
 (function () {
   'use strict';
   const { U, DB, UI, Shell, Settings } = window.SELEX;
+  const Banque = window.SELEX.Banque;
 
   const CATEGORIES_SORTIE = ['Achat marchandises', 'Fret', 'Douane & taxes', 'Transport', 'Salaires', 'Loyer & charges', 'Carburant', 'Frais bancaires', 'Autres dépenses'];
   const CATEGORIES_ENTREE = ['Vente marchandises', 'Vente véhicule', 'Encaissement facture', 'Acompte client', 'Autres recettes'];
@@ -176,7 +177,9 @@
                 ${t.note ? `<div class="cell-sub cell-motif"><i class="fa-solid fa-quote-left"></i> ${U.esc(t.note)}</div>` : ''}
                 ${t.reference ? `<div class="cell-sub">Réf. ${U.esc(t.reference)}</div>` : ''}</td>
               <td class="cell-m"><span class="chip plain">${U.esc(t.categorie || '—')}</span></td>
-              <td class="cell-m small muted"><i class="fa-solid ${iconeMode(t.mode)}" style="opacity:.6;margin-right:5px"></i><span class="${banqueManquante(t) ? 'mode-warn' : ''}">${U.esc(libelleMode(t))}</span></td>
+              <td class="cell-m small muted">${String(t.mode || '') === 'Banque' && String(t.banque || '').trim()
+                ? `<span class="bk-ligne">${Banque.badge(t.banque, 'sm')}<span class="bk-nom ${banqueManquante(t) ? 'mode-warn' : ''}">${U.esc(String(t.banque).trim())}</span></span>`
+                : `<i class="fa-solid ${iconeMode(t.mode)}" style="opacity:.6;margin-right:5px"></i><span class="${banqueManquante(t) ? 'mode-warn' : ''}">${U.esc(libelleMode(t))}</span>`}</td>
               <td class="num" style="color:#0f7a52;font-weight:700">${t.type === 'entree' ? U.fmt(t.montant) : ''}</td>
               <td class="num" style="color:#b0242d;font-weight:700">${t.type === 'sortie' ? U.fmt(t.montant) : ''}</td>
               <td class="num solde-cell" style="color:${s >= 0 ? '#12203a' : '#b0242d'}"><span class="solde-lab">Solde </span>${U.fmt(s)}</td>
@@ -327,10 +330,16 @@
       const items = BANQUES.filter(b => b.type === g.type);
       if (!items.length) return '';
       return `<optgroup label="${g.label}">` + items.map(b =>
-        `<option value="${U.esc(b.nom)}"${b.nom === courante ? ' selected' : ''}>${U.esc(b.nom)}</option>`
+        `<option value="${U.esc(b.nom)}"${b.nom === courante ? ' selected' : ''}>${b.sigle ? U.esc(b.sigle) + ' — ' : ''}${U.esc(b.nom)}</option>`
       ).join('') + '</optgroup>';
     }).join('');
     return vide + extra + groups;
+  }
+
+  /* Aperçu de l'écusson affiché sous le choix de la banque */
+  function pastilleBanque(valeur) {
+    const v = String(valeur || '').trim();
+    return v ? Banque.badge(v, 'md') : '';
   }
 
   function estAutreBanque(v) {
@@ -393,6 +402,7 @@
           <div class="field" id="t_banque_field"><label>Banque / microfinance <span class="req" id="t_banque_req">*</span></label>
             <select id="t_banque"></select>
             <input type="text" id="t_banque_libre" placeholder="Nom de la banque" style="margin-top:6px;display:none">
+            <div id="t_banque_apercu" style="margin-top:8px;display:none"></div>
             <span class="hint">Obligatoire lorsque le mode est « Banque ». Le nom choisi apparaît ensuite dans le journal.</span></div>
           <div class="field span-2"><label>Référence (bordereau, n° pièce)</label><input type="text" id="t_ref" value="${U.esc(tx.reference || '')}"></div>
           <div class="field span-2"><label>Note</label><textarea id="t_note">${U.esc(tx.note || '')}</textarea></div>
@@ -435,13 +445,28 @@
           /* L'astérisque n'apparaît que lorsque la banque est réellement exigée */
           const req = b.querySelector('#t_banque_req');
           if (req) req.style.display = modeSel.value === 'Banque' ? '' : 'none';
+          majApercuBanque();
         }
+
+        /* Écusson de la banque sélectionnée, sous la liste déroulante
+           (un <select> natif ne peut pas afficher d'image dans ses options). */
+        function majApercuBanque() {
+          const box = b.querySelector('#t_banque_apercu');
+          if (!box) return;
+          const v = estAutreBanque(banqueSel.value) ? banqueLibre.value.trim() : banqueSel.value;
+          if (!v) { box.style.display = 'none'; box.innerHTML = ''; return; }
+          box.style.display = '';
+          box.innerHTML = `<span class="bk-ligne">${pastilleBanque(v)}<span class="bk-nom">${U.esc(v)}</span></span>`;
+        }
+
+        banqueLibre.oninput = majApercuBanque;
 
         banqueSel.onchange = () => {
           const autre = estAutreBanque(banqueSel.value);
           banqueLibre.style.display = autre ? '' : 'none';
           if (autre) { banqueLibre.focus(); }
           if (banqueSel.value) modeSel.value = 'Banque';
+          majApercuBanque();
         };
         modeSel.onchange = majBanque;
         majBanque();

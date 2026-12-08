@@ -37,38 +37,171 @@
      Liste de saisie rapide : elle ne limite rien, un nom libre reste toujours possible.
      Le champ « code » correspond au code établissement utilisé dans les relevés. */
   const BANQUES = [
-    { nom: 'EQUITY BCDC', code: 'BCDC', type: 'Banque' },
-    { nom: 'RAWBANK', code: 'RAW', type: 'Banque' },
-    { nom: 'TMB — Trust Merchant Bank', code: 'TMB', type: 'Banque' },
-    { nom: 'FBNBank RDC', code: 'FBN', type: 'Banque' },
-    { nom: 'Stanbic Bank Congo', code: 'STB', type: 'Banque' },
-    { nom: 'Standard Bank RDC', code: 'STD', type: 'Banque' },
-    { nom: 'Ecobank RDC', code: 'ECO', type: 'Banque' },
-    { nom: 'UBA RDC — United Bank for Africa', code: 'UBA', type: 'Banque' },
-    { nom: 'Access Bank RDC', code: 'ACC', type: 'Banque' },
-    { nom: 'Citibank RDC', code: 'CIT', type: 'Banque' },
-    { nom: 'SofiBanque', code: 'SOF', type: 'Banque' },
-    { nom: 'BIAC — Banque Internationale pour l’Afrique au Congo', code: 'BIA', type: 'Banque' },
-    { nom: 'Afriland First Bank RDC', code: 'AFR', type: 'Banque' },
-    { nom: 'Bank of Africa RDC — BOA', code: 'BOA', type: 'Banque' },
-    { nom: 'Illicocash Bank', code: 'ILC', type: 'Banque' },
-    { nom: 'Keystone Bank RDC', code: 'KEY', type: 'Banque' },
-    { nom: 'Vista Bank RDC', code: 'VIS', type: 'Banque' },
-    { nom: 'FirstBank RDC', code: 'FBK', type: 'Banque' },
-    { nom: 'Banque Commerciale du Congo (ancien)', code: 'BCC', type: 'Banque' },
-    { nom: 'Banque Centrale du Congo', code: 'BCC-CDC', type: 'Banque' },
-    { nom: 'Coopec / COOPEC', code: 'CPC', type: 'Microfinance' },
-    { nom: 'Hope Microfinance', code: 'HMF', type: 'Microfinance' },
-    { nom: 'Microfinance Tujenge', code: 'TUJ', type: 'Microfinance' },
-    { nom: 'Hearts & Hands Microfinance', code: 'HHM', type: 'Microfinance' },
-    { nom: 'Vision Fund RDC', code: 'VFR', type: 'Microfinance' },
-    { nom: 'Finca RDC', code: 'FIN', type: 'Microfinance' },
-    { nom: 'Microcred RDC', code: 'MCR', type: 'Microfinance' },
-    { nom: 'Micro Finance MBM', code: 'MBM', type: 'Microfinance' },
-    { nom: 'SIDI Microfinance', code: 'SID', type: 'Microfinance' },
-    { nom: 'Autre banque (préciser)', code: '', type: 'Banque' },
-    { nom: 'Autre microfinance (préciser)', code: '', type: 'Microfinance' }
+    { nom: 'EQUITY BCDC', code: 'BCDC', sigle: 'EQUITY', couleur: '#0f6b3f', type: 'Banque' },
+    { nom: 'RAWBANK', code: 'RAW', sigle: 'RAW', couleur: '#8c1220', type: 'Banque' },
+    { nom: 'TMB — Trust Merchant Bank', code: 'TMB', sigle: 'TMB', couleur: '#d1232a', type: 'Banque' },
+    { nom: 'FBNBank RDC', code: 'FBN', sigle: 'FBN', couleur: '#12325c', type: 'Banque' },
+    { nom: 'Stanbic Bank Congo', code: 'STB', sigle: 'STB', couleur: '#00539b', type: 'Banque' },
+    { nom: 'Standard Bank RDC', code: 'STD', sigle: 'STD', couleur: '#1560bd', type: 'Banque' },
+    { nom: 'Ecobank RDC', code: 'ECO', sigle: 'ECO', couleur: '#00a0af', type: 'Banque' },
+    { nom: 'UBA RDC — United Bank for Africa', code: 'UBA', sigle: 'UBA', couleur: '#e4002b', type: 'Banque' },
+    { nom: 'Access Bank RDC', code: 'ACC', sigle: 'ACC', couleur: '#e07b00', type: 'Banque' },
+    { nom: 'Citibank RDC', code: 'CIT', sigle: 'CITI', couleur: '#003b70', type: 'Banque' },
+    { nom: 'SofiBanque', code: 'SOF', sigle: 'SOF', couleur: '#6b4f9e', type: 'Banque' },
+    { nom: 'BIAC — Banque Internationale pour l’Afrique au Congo', code: 'BIA', sigle: 'BIAC', couleur: '#0d6b4f', type: 'Banque' },
+    { nom: 'Afriland First Bank RDC', code: 'AFR', sigle: 'AFR', couleur: '#115c2e', type: 'Banque' },
+    { nom: 'Bank of Africa RDC — BOA', code: 'BOA', sigle: 'BOA', couleur: '#a01b2b', type: 'Banque' },
+    { nom: 'Illicocash Bank', code: 'ILC', sigle: 'ILC', couleur: '#c68a00', type: 'Banque' },
+    { nom: 'Keystone Bank RDC', code: 'KEY', sigle: 'KEY', couleur: '#1f4e79', type: 'Banque' },
+    { nom: 'Vista Bank RDC', code: 'VIS', sigle: 'VISTA', couleur: '#0e7490', type: 'Banque' },
+    { nom: 'FirstBank RDC', code: 'FBK', sigle: 'FIRST', couleur: '#0b2e59', type: 'Banque' },
+    { nom: 'Banque Commerciale du Congo (ancien)', code: 'BCC', sigle: 'BCC', couleur: '#5c6b7a', type: 'Banque' },
+    { nom: 'Banque Centrale du Congo', code: 'BCC-CDC', sigle: 'CDC', couleur: '#2c4a6b', type: 'Banque' },
+    { nom: 'Coopec / COOPEC', code: 'CPC', sigle: 'CPC', couleur: '#2f7d4f', type: 'Microfinance' },
+    { nom: 'Hope Microfinance', code: 'HMF', sigle: 'HOPE', couleur: '#7a3f9e', type: 'Microfinance' },
+    { nom: 'Microfinance Tujenge', code: 'TUJ', sigle: 'TUJ', couleur: '#b45309', type: 'Microfinance' },
+    { nom: 'Hearts & Hands Microfinance', code: 'HHM', sigle: 'H&H', couleur: '#9d174d', type: 'Microfinance' },
+    { nom: 'Vision Fund RDC', code: 'VFR', sigle: 'VFR', couleur: '#0f5f7a', type: 'Microfinance' },
+    { nom: 'Finca RDC', code: 'FIN', sigle: 'FINCA', couleur: '#166534', type: 'Microfinance' },
+    { nom: 'Microcred RDC', code: 'MCR', sigle: 'MCR', couleur: '#c2410c', type: 'Microfinance' },
+    { nom: 'Micro Finance MBM', code: 'MBM', sigle: 'MBM', couleur: '#475569', type: 'Microfinance' },
+    { nom: 'SIDI Microfinance', code: 'SID', sigle: 'SIDI', couleur: '#7c2d12', type: 'Microfinance' },
+    { nom: 'Autre banque (préciser)', code: '', sigle: '?', couleur: '#64748b', type: 'Banque' },
+    { nom: 'Autre microfinance (préciser)', code: '', sigle: '?', couleur: '#64748b', type: 'Microfinance' }
   ];
+
+  /* ================= Écussons des banques =================
+     Les logos officiels des établissements sont des marques déposées :
+     on n'embarque pas leurs fichiers graphiques. Chaque banque reçoit à la
+     place un écusson portant son sigle sur sa couleur, lisible à l'écran
+     comme à l'impression. Si un logo officiel est fourni par la direction,
+     il suffit de le déposer dans public/images/banques/ et de renseigner
+     son chemin dans le champ `logo` de la banque concernée. */
+  const sansAccent = v => String(v == null ? '' : v)
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().trim();
+
+  const Banque = {
+    liste: BANQUES,
+
+    /* Retrouve une banque à partir d'un nom saisi ou enregistré. Le nom
+       peut venir d'une ancienne saisie libre : on accepte le sigle seul
+       (« TMB ») comme une portion du nom complet. */
+    trouver(nom) {
+      const n = sansAccent(nom);
+      if (!n) return null;
+      let b = BANQUES.find(x => sansAccent(x.nom) === n);
+      if (b) return b;
+      b = BANQUES.find(x => x.code && sansAccent(x.code) === n);
+      if (b) return b;
+      b = BANQUES.find(x => x.sigle && sansAccent(x.sigle) === n);
+      if (b) return b;
+      /* Portion significative : « equity », « rawbank », « tmb »… */
+      if (n.length >= 3) {
+        b = BANQUES.find(x => sansAccent(x.code) && n.includes(sansAccent(x.code))
+          && sansAccent(x.code).length >= 3);
+        if (b) return b;
+        b = BANQUES.find(x => sansAccent(x.nom).startsWith(n) && n.length >= 4);
+        if (b) return b;
+        b = BANQUES.find(x => sansAccent(x.nom).includes(n) && n.length >= 5);
+      }
+      return b || null;
+    },
+
+    sigle(nom) {
+      const b = Banque.trouver(nom);
+      if (b && b.sigle) return b.sigle;
+      const mots = String(nom || '').trim().split(/[\s—–-]+/).filter(Boolean);
+      if (!mots.length) return 'BNQ';
+      if (mots.length === 1) return mots[0].slice(0, 4).toUpperCase();
+      return mots.slice(0, 3).map(m => m[0]).join('').toUpperCase();
+    },
+
+    /* Couleur de l'écusson : celle de la banque, sinon une teinte stable
+       déduite du nom — une même banque garde toujours la même couleur. */
+    couleur(nom) {
+      const b = Banque.trouver(nom);
+      if (b && b.couleur) return b.couleur;
+      const s = sansAccent(nom) || 'BANQUE';
+      let h = 0;
+      for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 360;
+      return 'hsl(' + h + ' 46% 34%)';
+    },
+
+    /* Écusson. `taille` : sm (22 px), md (30 px), lg (44 px).
+       La couleur est posée en style en ligne (doublée d'une variable CSS)
+       pour survivre à l'impression et à l'export PDF. */
+    badge(nom, taille) {
+      const t = String(nom || '').trim();
+      const b = Banque.trouver(t);
+      const logo = b && b.logo ? b.logo : '';
+      const titre = U.esc(t || 'Banque');
+      const cls = 'bk-logo bk-' + (taille || 'md');
+      if (logo) {
+        return `<span class="${cls} bk-img" title="${titre}" style="background:#fff">`
+          + `<img src="${U.esc(logo)}" alt="${titre}" loading="lazy"></span>`;
+      }
+      const texte = Banque.sigle(t);
+      const petit = texte.length > 3 ? ' bk-txt-mini' : '';
+      const coul = Banque.couleur(t);
+      return `<span class="${cls}${petit}" style="--bk:${coul};background:${coul}" `
+        + `title="${titre}">${U.esc(texte)}</span>`;
+    },
+
+    /* Écusson + nom, sur une seule ligne : listes, en-têtes, pieds de KPI. */
+    puce(nom, taille) {
+      const t = String(nom || '').trim();
+      return `<span class="bk-ligne">${Banque.badge(t, taille || 'sm')}`
+        + `<span class="bk-nom">${U.esc(t || 'Aucune banque')}</span></span>`;
+    },
+
+    /* Sélecteur visuel : une grille d'écussons cliquables. La valeur
+       choisie est déposée dans un champ caché (id `w_banque` par défaut),
+       donc l'appelant lit `.value` exactement comme avec un <select>.
+       Les entrées « Autre banque (préciser) » sont écartées : le champ
+       de saisie libre reste là pour les établissements non listés. */
+    select(nom, opts) {
+      const o = opts || {};
+      const valeur = sansAccent(nom);
+      const id = o.id || 'bk_pick';
+      const estChoisi = b => valeur && sansAccent(b.nom) === valeur;
+      const carte = b => `<button type="button" class="bk-card${estChoisi(b) ? ' on' : ''}"`
+        + ` data-bk="${U.esc(b.nom)}" title="${U.esc(b.nom)}">`
+        + Banque.badge(b.nom, 'md')
+        + `<span class="bk-card-nom">${U.esc(b.nom.split(' — ')[0])}</span></button>`;
+      const groupes = ['Banque', 'Microfinance'];
+      let html = `<div class="bk-pick" id="${id}">`;
+      html += `<div class="bk-pick-grid"><button type="button"`
+        + ` class="bk-card bk-card-none${valeur ? '' : ' on'}" data-bk="" title="Aucune banque">`
+        + `<span class="bk-logo bk-md" style="--bk:#9aa7b6;background:#9aa7b6">—</span>`
+        + `<span class="bk-card-nom">Aucune</span></button></div>`;
+      groupes.forEach(g => {
+        const items = BANQUES.filter(b => b.type === g && b.code);
+        if (!items.length) return;
+        html += `<div class="bk-pick-lbl">${g === 'Banque' ? 'Banques' : 'Institutions de microfinance'}</div>`
+          + `<div class="bk-pick-grid">${items.map(carte).join('')}</div>`;
+      });
+      html += `</div>`;
+      return html;
+    },
+
+    /* Branche la grille : `sortie` est le champ caché (élément ou sélecteur). */
+    lier(root, sortie) {
+      const boite = typeof root === 'string' ? document.querySelector(root) : root;
+      if (!boite) return;
+      const cible = typeof sortie === 'string' ? boite.querySelector(sortie) : sortie;
+      const cartes = Array.from(boite.querySelectorAll('.bk-card'));
+      cartes.forEach(c => {
+        c.onclick = () => {
+          cartes.forEach(x => x.classList.toggle('on', x === c));
+          if (cible) {
+            cible.value = c.dataset.bk || '';
+            cible.dispatchEvent(new Event('change', { bubbles: true }));
+          }
+        };
+      });
+    }
+  };
+
 
   /* Modes de règlement du journal de caisse */
   const MODES = ['Espèces', 'Banque', 'Mobile Money', 'Chèque', 'Autre'];
@@ -803,7 +936,7 @@
 
   window.SELEX = {
     DEMO, U, DB, Settings, NUM, UI, Shell, NAV, SOCIETE_DEFAUT, DEVISES, LOGO, Bienvenue,
-    BANQUES, MODES, ADR,
+    BANQUES, Banque, MODES, ADR,
     montantEnLettres, refsSociete,
     // raccourcis fréquents
     esc: U.esc, money: U.money, fmt: U.fmt

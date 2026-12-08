@@ -216,6 +216,42 @@ table.data .strong{font-weight:700}
 
 .chip{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:9px;background:#f2f5f9;border:1px solid var(--line);font-size:11.8px;font-weight:600;color:#46586f}
 
+/* ---------- Écussons des banques ----------
+   Les logos officiels sont des marques déposées : on affiche un écusson
+   portant le sigle de l'établissement sur sa couleur. Lisible à l'écran
+   comme à l'impression, et remplaçable par un vrai logo (classe bk-img)
+   dès qu'un fichier est fourni dans public/images/banques/. */
+.bk-logo{display:inline-grid;place-items:center;flex:0 0 auto;border-radius:8px;
+  background:var(--bk,#41566f);color:#fff;font-weight:800;letter-spacing:.02em;
+  text-transform:uppercase;line-height:1;overflow:hidden;vertical-align:middle;
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.18)}
+.bk-sm{width:22px;height:22px;font-size:8px;border-radius:6px}
+.bk-md{width:30px;height:30px;font-size:9.6px;border-radius:8px}
+.bk-lg{width:44px;height:44px;font-size:13px;border-radius:11px}
+.bk-txt-mini{font-size:8px}
+.bk-md.bk-txt-mini{font-size:7.6px}
+.bk-lg.bk-txt-mini{font-size:10px}
+.bk-img{background:#fff;box-shadow:inset 0 0 0 1px var(--line)}
+.bk-img img{width:100%;height:100%;object-fit:contain;display:block;padding:2px}
+.bk-ligne{display:inline-flex;align-items:center;gap:7px;min-width:0}
+.bk-ligne .bk-nom{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* Grille de choix visuel d'une banque (écussons cliquables) */
+.bk-pick{border:1px solid var(--line);border-radius:12px;padding:10px;background:#fbfcfe;max-height:290px;overflow:auto}
+.bk-pick-lbl{font-size:10.5px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:#8b9aad;margin:10px 2px 7px}
+.bk-pick-lbl:first-child{margin-top:0}
+.bk-pick-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:7px}
+.bk-card{display:flex;flex-direction:column;align-items:center;gap:5px;padding:8px 5px;
+  border:1px solid var(--line);border-radius:10px;background:#fff;cursor:pointer;min-width:0;
+  transition:border-color .15s,box-shadow .15s,transform .15s}
+.bk-card:hover{border-color:#c3d0e0;transform:translateY(-1px);box-shadow:0 4px 12px rgba(11,32,56,.07)}
+.bk-card.on{border-color:var(--gold);box-shadow:0 0 0 2px rgba(201,162,39,.22) inset,0 2px 8px rgba(11,32,56,.06);background:#fffdf5}
+.bk-card-nom{font-size:10.4px;font-weight:700;color:#41566f;text-align:center;line-height:1.25;
+  overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;word-break:break-word}
+.bk-card.on .bk-card-nom{color:#12203a}
+.bk-card-none .bk-logo{background:#9aa7b6!important}
+@media print{.bk-pick{display:none!important}}
+
 /* ---------- Progress ---------- */
 .progress{height:6px;border-radius:20px;background:#eaeff5;overflow:hidden;min-width:74px}
 .progress span{display:block;height:100%;border-radius:20px;background:linear-gradient(90deg,var(--gold),var(--gold-2))}
