@@ -80,6 +80,28 @@
   const sansAccent = v => String(v == null ? '' : v)
     .normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().trim();
 
+  /* Distance d'édition : sert uniquement à reconnaître une banque dont le
+     nom a été saisi avec une faute (« EQUITY BCBC » → « EQUITY BCDC »). */
+  function distance(a, b) {
+    const s = String(a || ''), t = String(b || '');
+    if (s === t) return 0;
+    if (!s.length) return t.length;
+    if (!t.length) return s.length;
+    let avant = Array.from({ length: t.length + 1 }, (_, i) => i);
+    for (let i = 1; i <= s.length; i++) {
+      const courant = [i];
+      for (let j = 1; j <= t.length; j++) {
+        courant[j] = Math.min(
+          avant[j] + 1,
+          courant[j - 1] + 1,
+          avant[j - 1] + (s[i - 1] === t[j - 1] ? 0 : 1)
+        );
+      }
+      avant = courant;
+    }
+    return avant[t.length];
+  }
+
   const Banque = {
     liste: BANQUES,
 
@@ -131,6 +153,18 @@
         b = toutes.find(x => sansAccent(x.nom).startsWith(n) && n.length >= 4);
         if (b) return b;
         b = toutes.find(x => sansAccent(x.nom).includes(n) && n.length >= 5);
+        if (b) return b;
+      }
+      /* Faute de frappe : « EQUITY BCBC » au lieu de « EQUITY BCDC ».
+         On compare mot à mot ; un mot de 3 lettres et plus qui diffère
+         d'une seule lettre suffit à reconnaître l'établissement. */
+      const mots = n.split(/[^A-Z0-9]+/).filter(m => m.length >= 3);
+      for (const m of mots) {
+        const candidat = toutes.find(x => {
+          if (!x.code || sansAccent(x.code).length < 3) return false;
+          return distance(m, sansAccent(x.code)) <= 1;
+        });
+        if (candidat) return candidat;
       }
       return b || null;
     },
